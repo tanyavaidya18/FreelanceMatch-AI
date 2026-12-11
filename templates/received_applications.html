@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_application_macros.html" import status_badge, status_filters, action_button %}
+
+{% block title %}{{ 'Applications — ' ~ project.title if project else 'Received Applications' }} — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+{# where the status buttons send the user back to after a change #}
+{% set return_url = request.full_path.rstrip('?') %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 960px;">
+    <div class="fm-dash-header">
+      <div>
+        {% if project %}
+        <h2 class="mb-1">Applications for “{{ project.title }}”</h2>
+        <p class="text-muted mb-0">Review proposals, shortlist the best fit, then accept or reject.</p>
+        {% else %}
+        <h2 class="mb-1">Received Applications</h2>
+        <p class="text-muted mb-0">Applications from freelancers on all of your projects.</p>
+        {% endif %}
+      </div>
+      {% if project %}
+        {% if is_admin %}
+        <a href="{{ url_for('projects.view', project_id=project._id) }}" class="btn fm-btn-outline">Back to project</a>
+        {% else %}
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('client.project_recommendations', project_id=project._id) }}" class="btn fm-btn-primary"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Recommended Freelancers</a>
+          <a href="{{ url_for('client.project_detail', project_id=project._id) }}" class="btn fm-btn-outline">Back to project</a>
+        </div>
+        {% endif %}
+      {% else %}
+      <a href="{{ url_for('client.my_projects') }}" class="btn fm-btn-outline"><i class="fa-solid fa-list-check me-2"></i>My Projects</a>
+      {% endif %}
+    </div>
+
+    {% if project %}
+      {{ status_filters('applications.for_project', statuses, status_labels, counts, status, {'project_id': project._id | string}) }}
+    {% else %}
+      {{ status_filters('applications.received', statuses, status_labels, counts, status) }}
+    {% endif %}
+    <p class="fm-result-count">{{ pagination.total }} application{{ 's' if pagination.total != 1 else '' }}</p>
+
+    {% for a in items %}
+    <div class="fm-app-card">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div>
+          <h5 class="mb-0">
+            {% if a.freelancer %}<a href="{{ url_for('freelancers.public_profile', user_id=a.freelancer.user_id) }}" class="text-decoration-none">{{ a.freelancer.name }}</a>{% else %}Unknown freelancer{% endif %}
+          </h5>
+          {% if a.freelancer and a.freelancer.professional_title %}<div class="text-muted small">{{ a.freelancer.professional_title }}</div>{% endif %}
+          {% if not project %}<div class="small mt-1"><i class="fa-solid fa-briefcase me-1 text-muted"></i>{{ a.project_title_display }}</div>{% endif %}
+        </div>
+        {{ status_badge(a.status, a.status_label) }}
+      </div>
+
+      <div class="fm-app-terms">
+        <span><i class="fa-solid fa-sack-dollar me-1"></i>Offer: <strong>{{ a.rate_display }}</strong></span>
+        <span><i class="fa-solid fa-hourglass-half me-1"></i>Estimated time: <strong>{{ a.duration_display }}</strong></span>
+        <span><i class="fa-solid fa-calendar me-1"></i>Applied {{ a.applied_at.strftime('%d %b %Y') if a.applied_at else '' }}</span>
+      </div>
+
+      {% if a.freelancer and a.freelancer.skills %}
+      <div class="d-flex flex-wrap gap-1 mb-2">
+        {% for skill in a.freelancer.skills[:8] %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+      </div>
+      {% endif %}
+
+      <p class="text-muted small fm-app-proposal mb-3">{{ a.proposal[:260] }}{% if a.proposal|length > 260 %}...{% endif %}</p>
+
+      <div class="fm-app-actions">
+        <a href="{{ url_for('applications.detail', application_id=a._id) }}" class="btn btn-sm fm-btn-outline"><i class="fa-solid fa-file-lines me-1"></i>Review proposal</a>
+        {% if not is_admin %}
+          {% for target in a.client_actions %}
+            {% if target == 'SHORTLISTED' %}{{ action_button(a._id, 'SHORTLISTED', 'Shortlist', 'fa-star', 'fm-btn-outline', return_url) }}
+            {% elif target == 'ACCEPTED' %}{{ action_button(a._id, 'ACCEPTED', 'Accept', 'fa-check', 'fm-btn-primary', return_url, 'Accept this application?') }}
+            {% elif target == 'REJECTED' %}{{ action_button(a._id, 'REJECTED', 'Reject', 'fa-xmark', 'fm-btn-danger', return_url, 'Reject this application?') }}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="fm-empty-state">
+      <i class="fa-solid fa-inbox"></i>
+      <p>{% if status %}No {{ status_labels[status] | lower }} applications.{% else %}No applications yet.{% endif %}</p>
+    </div>
+    {% endfor %}
+
+    {% include "_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

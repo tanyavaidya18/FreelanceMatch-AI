@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Reset password — FreelanceMatch{% endblock %}
+{% block content %}
+<div class="fm-auth-page"><div class="fm-auth-card">
+  <a href="/" class="fm-auth-brand"><span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span> FreelanceMatch</a>
+  {% if valid %}<h1 class="fm-auth-title">Choose a new password</h1>
+  <form method="post" action="{{ url_for('auth_extra.reset', token=token) }}" novalidate>{{ csrf_input() }}
+    <div class="mb-3"><label class="fm-form-label" for="password">New password</label><input type="password" id="password" name="password" class="fm-form-control" required minlength="8" autocomplete="new-password"><div class="form-text">At least 8 characters, with a letter and a number.</div></div>
+    <div class="mb-4"><label class="fm-form-label" for="confirm_password">Confirm password</label><input type="password" id="confirm_password" name="confirm_password" class="fm-form-control" required minlength="8" autocomplete="new-password"></div>
+    <button class="btn fm-btn-primary fm-auth-submit" type="submit">Update password</button></form>
+  {% else %}<h1 class="fm-auth-title">Link not valid</h1><p class="fm-auth-subtitle">This reset link is invalid, already used, or expired.</p>
+  <a class="btn fm-btn-outline w-100" href="{{ url_for('auth_extra.forgot') }}">Request a new link</a>{% endif %}
+</div></div>
+{% endblock %}

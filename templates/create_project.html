@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Post a Project — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 760px;">
+    <h2 class="mb-1">Post a Project</h2>
+    <p class="text-muted mb-4">Describe what you need, and freelancers will be able to find it.</p>
+
+    <form method="POST" class="fm-stat-card" novalidate>
+  {{ csrf_input() }}
+      {% with values = form or {} %}
+        {% include "_project_form_fields.html" %}
+      {% endwith %}
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn fm-btn-primary">Post Project</button>
+        <a href="{{ url_for('client.dashboard') }}" class="btn fm-btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

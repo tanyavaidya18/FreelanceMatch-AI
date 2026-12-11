@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Privacy &amp; security — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container-xl py-4" style="max-width: 860px;">
+  <div class="fm-page-head mb-3"><h2 class="mb-1">Privacy &amp; security</h2><p class="text-muted mb-0">Signed in as {{ user.email }}{% if user.get('email_verified', True) is false %} (email not verified){% endif %}.</p></div>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-pw"><h5 id="h-pw">Change password</h5>
+    <form method="post" action="{{ url_for('account.password') }}" class="row g-2">{{ csrf_input() }}
+      <div class="col-md-4"><label class="fm-form-label" for="cp">Current password</label><input type="password" id="cp" name="current_password" class="fm-form-control" required autocomplete="current-password"></div>
+      <div class="col-md-4"><label class="fm-form-label" for="np">New password</label><input type="password" id="np" name="new_password" class="fm-form-control" required minlength="8" autocomplete="new-password"></div>
+      <div class="col-md-4"><label class="fm-form-label" for="cf">Confirm</label><input type="password" id="cf" name="confirm_password" class="fm-form-control" required autocomplete="new-password"></div>
+      <div class="col-12"><button class="btn fm-btn-primary" type="submit">Change password</button> <span class="small text-muted">Other devices are signed out.</span></div></form></section>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-otp"><h5 id="h-otp">Email sign-in code (2-step login)</h5>
+    <p class="small text-muted">Currently <strong>{{ 'on' if user.get('login_otp_enabled') else 'off' }}</strong>. When on, every login also needs a 6-digit code emailed to you.</p>
+    <form method="post" action="{{ url_for('account.login_otp') }}" class="row g-2 align-items-end">{{ csrf_input() }}
+      <input type="hidden" name="enabled" value="{{ '0' if user.get('login_otp_enabled') else '1' }}">
+      <div class="col-md-5"><label class="fm-form-label" for="op">Your password</label><input type="password" id="op" name="current_password" class="fm-form-control" required autocomplete="current-password"></div>
+      <div class="col-auto"><button class="btn fm-btn-outline" type="submit">{{ 'Turn off' if user.get('login_otp_enabled') else 'Turn on' }}</button></div></form></section>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-pr"><h5 id="h-pr">Privacy</h5>
+    <form method="post" action="{{ url_for('account.privacy') }}">{{ csrf_input() }}
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="pe" name="show_email" value="1" {% if privacy.show_email %}checked{% endif %}><label class="form-check-label" for="pe">Show my email on my public profile</label></div>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="pp" name="public_profile" value="1" {% if privacy.public_profile %}checked{% endif %}><label class="form-check-label" for="pp">Make my profile public</label></div>
+      <button class="btn fm-btn-primary" type="submit">Save</button></form></section>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-bl"><h5 id="h-bl">Blocked users</h5>
+    {% if blocked %}<ul class="list-unstyled mb-0">{% for b in blocked %}<li class="d-flex justify-content-between align-items-center py-1"><span>{{ b.name }}</span>
+      <form method="post" action="{{ url_for('account.unblock', user_id=b.id) }}">{{ csrf_input() }}<button class="btn fm-btn-outline btn-sm" type="submit">Unblock</button></form></li>{% endfor %}</ul>
+    {% else %}<p class="text-muted mb-0">You have not blocked anyone.</p>{% endif %}</section>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-rp"><h5 id="h-rp">My reports</h5>
+    {% if reports %}<ul class="mb-0">{% for r in reports %}<li>{{ r.about }}: {{ r.reason }} — <span class="fm-chip">{{ r.status }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="text-muted mb-0">You have not reported anyone.</p>{% endif %}</section>
+
+  <section class="fm-card p-3 mb-3" aria-labelledby="h-ex"><h5 id="h-ex">Download my data</h5>
+    <p class="small text-muted">A JSON file with your account, profile, projects, applications, reviews, messages in your conversations and more.</p>
+    <a class="btn fm-btn-outline" href="{{ url_for('account.export') }}">Download JSON</a></section>
+
+  {% if user.role != 'ADMIN' %}
+  <section class="fm-card p-3 mb-3 border-danger" aria-labelledby="h-del"><h5 id="h-del" class="text-danger">Delete my account</h5>
+    <p class="small">This anonymises your account (name, email, profile, resume, uploads, notifications and chatbot history are removed). Contracts, reviews and messages other people share with you are kept but show &ldquo;Deleted user&rdquo;. This cannot be undone.</p>
+    <form method="post" action="{{ url_for('account.delete') }}" class="row g-2 align-items-end">{{ csrf_input() }}
+      <div class="col-md-4"><label class="fm-form-label" for="dp">Your password</label><input type="password" id="dp" name="password" class="fm-form-control" required autocomplete="current-password"></div>
+      <div class="col-md-4"><label class="fm-form-label" for="dc">Type DELETE</label><input id="dc" name="confirm" class="fm-form-control" autocomplete="off" required></div>
+      <div class="col-auto"><button class="btn btn-danger" type="submit">Delete account</button></div></form></section>
+  {% endif %}
+</div>
+{% endblock %}

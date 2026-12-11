@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_application_macros.html" import status_badge, action_button %}
+
+{% block title %}Application — {{ item.project_title_display }} — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+{% set is_client = role == 'CLIENT' %}
+{% set is_freelancer = role == 'FREELANCER' %}
+{% if is_freelancer %}{% set back_url = url_for('applications.mine') %}
+{% elif item.project %}{% set back_url = url_for('applications.for_project', project_id=item.project._id) %}
+{% else %}{% set back_url = url_for('applications.received') if is_client else url_for('admin.dashboard') %}{% endif %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 900px;">
+    <a href="{{ back_url }}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Back to applications</a>
+
+    <div class="fm-stat-card mt-3 mb-4">
+      <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+        <div>
+          <span class="fm-form-label d-block">Application</span>
+          <h2 class="mb-0">{{ item.project_title_display }}</h2>
+          {% if item.project_missing %}<small class="text-muted">This project has been removed by its owner.</small>{% endif %}
+        </div>
+        {{ status_badge(item.status, item.status_label) }}
+      </div>
+
+      <div class="row g-3 my-1">
+        <div class="col-sm-4"><div class="fm-info-row"><span>{{ 'Proposed hourly rate' if item.rate_type == 'HOURLY' else 'Proposed price' }}</span><strong>{{ item.rate_display }}</strong></div></div>
+        <div class="col-sm-4"><div class="fm-info-row"><span>Estimated time</span><strong>{{ item.duration_display }}</strong></div></div>
+        <div class="col-sm-4"><div class="fm-info-row"><span>Applied</span><strong>{{ item.applied_at.strftime('%d %b %Y') if item.applied_at else '—' }}</strong></div></div>
+        {% if item.project %}
+        <div class="col-sm-4"><div class="fm-info-row"><span>Client budget</span><strong>{{ item.project.budget if item.project.budget is not none else 'N/A' }} ({{ item.project.budget_type or 'N/A' }})</strong></div></div>
+        {% endif %}
+        <div class="col-sm-4"><div class="fm-info-row"><span>Last updated</span><strong>{{ item.updated_at.strftime('%d %b %Y') if item.updated_at else '—' }}</strong></div></div>
+        <div class="col-sm-4"><div class="fm-info-row"><span>Application ID</span><strong class="small">{{ item.id }}</strong></div></div>
+      </div>
+    </div>
+
+    {% if is_client or role == 'ADMIN' %}
+    <div class="fm-stat-card mb-4">
+      <span class="fm-form-label d-block mb-2">Freelancer</span>
+      {% if item.freelancer %}
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <div>
+            <h5 class="mb-0">{{ item.freelancer.name }}</h5>
+            <div class="text-muted">{{ item.freelancer.professional_title or 'Freelancer' }}</div>
+          </div>
+          <a href="{{ url_for('freelancers.public_profile', user_id=item.freelancer.user_id) }}" class="btn btn-sm fm-btn-outline"><i class="fa-solid fa-user me-1"></i>View full profile</a>
+        </div>
+        <div class="fm-app-terms">
+          <span>Experience: <strong>{{ item.freelancer.experience_years or 0 }} yrs</strong></span>
+          <span>Profile rate: <strong>{% if item.freelancer.hourly_rate %}${{ item.freelancer.hourly_rate }}/hr{% else %}Not set{% endif %}</strong></span>
+          <span>Location: <strong>{{ item.freelancer.location or 'Not set' }}</strong></span>
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+          {% for skill in item.freelancer.skills or [] %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">This freelancer's profile is no longer available.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="fm-stat-card mb-4">
+      <span class="fm-form-label d-block mb-2">Proposal</span>
+      <p class="fm-app-proposal mb-0">{{ item.proposal }}</p>
+    </div>
+
+    {% if item.client_response %}
+    <div class="fm-stat-card mb-4">
+      <span class="fm-form-label d-block mb-2">{{ 'Client response' if is_freelancer else 'Your latest message to the freelancer' if is_client else 'Client response' }}</span>
+      <div class="fm-app-response">{{ item.client_response }}</div>
+    </div>
+    {% endif %}
+
+    {% if is_client and item.client_actions %}
+    <div class="fm-stat-card mb-4">
+      <span class="fm-form-label d-block mb-2">Update status</span>
+      <form method="POST" action="{{ url_for('applications.update_status', application_id=item.id) }}">
+  {{ csrf_input() }}
+        <input type="hidden" name="next" value="{{ url_for('applications.detail', application_id=item.id) }}">
+        <label class="fm-form-label" for="note">Message to the freelancer (optional, max 1000 characters)</label>
+        <textarea id="note" name="note" rows="3" maxlength="1000" class="fm-form-control mb-3"
+                  placeholder="e.g. Thanks - your portfolio looks great. Can you start next Monday?"></textarea>
+        <div class="fm-app-actions">
+          {% if 'SHORTLISTED' in item.client_actions %}<button type="submit" name="status" value="SHORTLISTED" class="btn fm-btn-outline"><i class="fa-solid fa-star me-1"></i>Shortlist</button>{% endif %}
+          {% if 'ACCEPTED' in item.client_actions %}<button type="submit" name="status" value="ACCEPTED" class="btn fm-btn-primary" onclick="return confirm('Accept this application?');"><i class="fa-solid fa-check me-1"></i>Accept</button>{% endif %}
+          {% if 'REJECTED' in item.client_actions %}<button type="submit" name="status" value="REJECTED" class="btn fm-btn-danger" onclick="return confirm('Reject this application?');"><i class="fa-solid fa-xmark me-1"></i>Reject</button>{% endif %}
+        </div>
+      </form>
+    </div>
+    {% elif is_client %}
+    <p class="text-muted"><i class="fa-solid fa-lock me-1"></i>This application is {{ item.status_label | lower }}, so its status can no longer be changed.</p>
+    {% endif %}
+
+    {% if is_freelancer and item.can_withdraw %}
+    <div class="fm-stat-card mb-4">
+      <span class="fm-form-label d-block mb-2">Withdraw</span>
+      <p class="text-muted small">If you withdraw, the client will no longer consider this application and you will not be able to apply to this project again.</p>
+      <form method="POST" action="{{ url_for('applications.withdraw', application_id=item.id) }}"
+            onsubmit="return confirm('Withdraw this application? This cannot be undone.');">
+  {{ csrf_input() }}
+        <button type="submit" class="btn fm-btn-danger">Withdraw application</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="fm-stat-card">
+      <span class="fm-form-label d-block mb-3">Application history</span>
+      <ul class="fm-timeline">
+        {% for h in item.history | reverse %}
+        <li>
+          <strong>{{ h.status_label }}</strong> <small>by {{ h.by }}{% if h.changed_at %} · {{ h.changed_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}</small>
+          {% if h.note %}<div class="small mt-1">{{ h.note }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

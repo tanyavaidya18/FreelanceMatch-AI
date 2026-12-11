@@ -1,0 +1,24 @@
+{% macro avatar(file_id, name, size=72) -%}
+{% if file_id %}<img src="/files/{{ file_id }}" alt="Photo of {{ name }}" width="{{ size }}" height="{{ size }}" class="rounded-circle" style="object-fit:cover;width:{{ size }}px;height:{{ size }}px;">
+{%- else %}<span class="rounded-circle d-inline-flex align-items-center justify-content-center fm-skill-chip" style="width:{{ size }}px;height:{{ size }}px;font-size:{{ (size/2.4)|int }}px;" aria-hidden="true">{{ (name or '?')[:1]|upper }}</span>{% endif %}
+{%- endmacro %}
+{% macro stars(rating, count=None) -%}
+<span class="text-warning" role="img" aria-label="Rated {{ rating }} out of 5">{% for i in range(1, 6) %}<i class="fa-{{ 'solid' if rating >= i - 0.25 else 'regular' }} fa-star" aria-hidden="true"></i>{% endfor %}</span>
+<small class="text-muted">{% if count %}{{ '%.1f'|format(rating) }} ({{ count }} review{{ '' if count == 1 else 's' }}){% else %}No reviews yet{% endif %}</small>
+{%- endmacro %}
+{% macro portfolio_grid(items) -%}
+<div class="row g-3">
+{% for it in items %}
+  <div class="col-md-6"><div class="fm-card p-3 h-100">
+    <h3 class="h6 mb-1">{{ it.title }}</h3>
+    {% if it.description %}<p class="small mb-2" style="white-space:pre-wrap">{{ it.description }}</p>{% endif %}
+    {% if it.image_file_ids %}<div class="d-flex flex-wrap gap-2 mb-2">{% for fid in it.image_file_ids %}<a href="/files/{{ fid }}" target="_blank" rel="noopener"><img src="/files/{{ fid }}" alt="{{ it.title }} image {{ loop.index }}" style="height:90px;width:auto;max-width:140px;object-fit:cover;border-radius:8px"></a>{% endfor %}</div>{% endif %}
+    <div class="d-flex flex-wrap gap-1">{% for s in it.skills or [] %}<span class="fm-skill-chip">{{ s }}</span>{% endfor %}</div>
+    {% if it.project_url %}<a class="small d-block mt-2" href="{{ it.project_url }}" target="_blank" rel="noopener noreferrer nofollow"><i class="fa-solid fa-link me-1"></i>View project</a>{% endif %}
+    {{ caller(it) if caller else '' }}
+  </div></div>
+{% else %}
+  <div class="col-12"><div class="fm-empty"><h3>No portfolio items yet</h3></div></div>
+{% endfor %}
+</div>
+{%- endmacro %}

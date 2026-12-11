@@ -1,0 +1,28 @@
+{# Shared bits for the Phase 12 application pages. Usage:
+   {% from "_application_macros.html" import status_badge, status_filters %} #}
+{% macro status_badge(status, label=None) -%}
+<span class="fm-status-badge fm-status-badge--{{ (status or '') | lower }}">{{ label or (status or '') | capitalize }}</span>
+{%- endmacro %}
+
+{# Row of filter chips. `endpoint` + `extra` = the page the chips link to (extra = fixed url args such as project_id). #}
+{% macro status_filters(endpoint, statuses, status_labels, counts, current, extra={}) -%}
+<div class="fm-app-filters">
+  <a class="fm-app-filter {% if not current %}fm-app-filter--active{% endif %}" href="{{ url_for(endpoint, **extra) }}">
+    All <span class="fm-app-filter-count">{{ counts.ALL }}</span></a>
+  {% for s in statuses %}
+  <a class="fm-app-filter {% if current == s %}fm-app-filter--active{% endif %}" href="{{ url_for(endpoint, status=s, **extra) }}">
+    {{ status_labels[s] }} <span class="fm-app-filter-count">{{ counts[s] }}</span></a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# One compact status-change form (used on the list and detail pages). #}
+{% macro action_button(application_id, status, label, icon, css, next_url='', confirm='') -%}
+<form method="POST" action="{{ url_for('applications.update_status', application_id=application_id) }}"
+      {% if confirm %}onsubmit="return confirm('{{ confirm }}');"{% endif %}>
+  {{ csrf_input() }}
+  <input type="hidden" name="status" value="{{ status }}">
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+  <button type="submit" class="btn btn-sm {{ css }}"><i class="fa-solid {{ icon }} me-1"></i>{{ label }}</button>
+</form>
+{%- endmacro %}

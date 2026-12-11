@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Forgot password — FreelanceMatch{% endblock %}
+{% block content %}
+<div class="fm-auth-page"><div class="fm-auth-card">
+  <a href="/" class="fm-auth-brand"><span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span> FreelanceMatch</a>
+  <h1 class="fm-auth-title">Forgot your password?</h1>
+  {% if sent %}<p class="fm-auth-subtitle">If an account exists for that address, we sent a link to reset the password. It expires in 30 minutes.</p>
+  <a class="btn fm-btn-outline w-100" href="{{ url_for('auth.login') }}">Back to login</a>
+  {% else %}<p class="fm-auth-subtitle">Enter your email and we will send a reset link.</p>
+  <form method="post" action="{{ url_for('auth_extra.forgot') }}" novalidate>{{ csrf_input() }}
+    <div class="mb-4"><label class="fm-form-label" for="email">Email</label><input type="email" id="email" name="email" class="fm-form-control" required autocomplete="email"></div>
+    <button class="btn fm-btn-primary fm-auth-submit" type="submit">Send reset link</button></form>{% endif %}
+</div></div>
+{% endblock %}

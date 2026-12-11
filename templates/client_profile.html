@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — FreelanceMatch{% endblock %}
+
+{% from "portfolio_macros.html" import avatar %}
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 720px;">
+    <h2 class="mb-1">My Profile</h2>
+    <p class="text-muted mb-4">This information may be shown to freelancers.</p>
+
+    <section class="fm-card p-3 mb-3 d-flex align-items-center gap-3 flex-wrap">
+      {{ avatar(profile.photo_file_id, profile.company_name or name, 64) }}
+      <form method="post" action="{{ url_for('portfolio.photo') }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-end flex-wrap">{{ csrf_input() }}
+        <div><label class="fm-form-label" for="photo">Logo / photo (PNG, JPG or WEBP)</label><input id="photo" name="photo" type="file" accept=".png,.jpg,.jpeg,.webp" class="fm-form-control" required></div>
+        <button class="btn fm-btn-outline" type="submit">Upload</button></form>
+      {% if profile.photo_file_id %}<form method="post" action="{{ url_for('portfolio.photo_remove') }}">{{ csrf_input() }}<button class="btn btn-sm fm-btn-danger" type="submit">Remove</button></form>{% endif %}
+      {% if own_id %}<a class="btn fm-btn-outline ms-auto" href="{{ url_for('reviews.client_profile', user_id=own_id) }}">View public page</a>{% endif %}
+    </section>
+    <form method="POST" class="fm-stat-card" novalidate>
+  {{ csrf_input() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="fm-form-label" for="company_name">Company Name</label>
+          <input type="text" id="company_name" name="company_name" class="fm-form-control" value="{{ profile.company_name or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="fm-form-label" for="industry">Industry</label>
+          <input type="text" id="industry" name="industry" class="fm-form-control" value="{{ profile.industry or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="fm-form-label" for="location">Location</label>
+          <input type="text" id="location" name="location" class="fm-form-control" value="{{ profile.location or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="fm-form-label" for="website">Website (https)</label>
+          <input type="url" id="website" name="website" class="fm-form-control" value="{{ profile.website or '' }}" placeholder="https://example.com">
+        </div>
+        <div class="col-md-6">
+          <label class="fm-form-label" for="company_size">Company size</label>
+          <select id="company_size" name="company_size" class="fm-form-control"><option value="">Not set</option>
+            {% for o in ('1-10', '11-50', '51-200', '201-1000', '1000+') %}<option value="{{ o }}" {% if profile.company_size == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-12">
+          <label class="fm-form-label" for="bio">Bio</label>
+          <textarea id="bio" name="bio" rows="4" class="fm-form-control" placeholder="Tell freelancers about your company...">{{ profile.bio or '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn fm-btn-primary">Save Profile</button>
+        <a href="{{ url_for('client.dashboard') }}" class="btn fm-btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

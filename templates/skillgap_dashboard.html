@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Analysis — FreelanceMatch{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/skillgap.css') }}">{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><div><h1><i class="fa-solid fa-chart-line me-2"></i>Skill Gap Analysis</h1>
+    <p class="text-muted mb-0">Your profile skills against a target and against what real postings ask for.</p></div>
+    <a class="btn fm-btn-outline" href="{{ url_for('skillgap.reports') }}">Saved reports</a></div>
+
+  <form method="get" class="fm-card p-4 mb-4" id="gapForm">
+    <div class="row g-3">
+      <div class="col-md-3"><label class="form-label" for="target">Target type</label>
+        <select class="form-select" id="target" name="target">
+          <option value="">None</option>
+          <option value="project" {{ 'selected' if kind == 'project' }}>Platform project</option>
+          <option value="job" {{ 'selected' if kind == 'job' }}>Dataset job id</option>
+          <option value="manual" {{ 'selected' if kind == 'manual' }}>Manual list</option></select></div>
+      <div class="col-md-5"><label class="form-label" for="ref">Project / job</label>
+        <select class="form-select mb-1" id="refSelect" aria-label="Platform project"><option value="">-- choose a platform project --</option>
+          {% for p in projects %}<option value="{{ p._id }}" {{ 'selected' if ref == p._id|string }}>{{ p.title }}</option>{% endfor %}</select>
+        <input class="form-control" id="ref" name="ref" maxlength="24" value="{{ ref }}" placeholder="id"></div>
+      <div class="col-md-4"><label class="form-label" for="interest">Career interest</label>
+        <select class="form-select" id="interest" name="interest"><option value="">None</option>
+          {% for i in interests %}<option {{ 'selected' if interest == i }}>{{ i }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label" for="manual">Manual required skills (comma separated)</label>
+        <input class="form-control" id="manual" name="manual" maxlength="1500" value="{{ manual }}" placeholder="Python, Flask, Docker, AWS"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn fm-btn" type="submit">Analyse</button>
+      {% if a.gap or a.roadmap %}
+      <button class="btn fm-btn-outline" type="submit" formmethod="post" formaction="{{ url_for('skillgap.save') }}" name="csrf_token" value="{{ csrf_token() }}">Save report</button>{% endif %}</div>
+  </form>
+
+  <div class="row g-4">
+    <div class="col-lg-4"><div class="fm-card p-4 h-100 text-center">
+      <h2 class="h6">Job readiness</h2>
+      {% if a.readiness.score is not none %}
+      <div class="fm-score-ring fm-score-ring--lg mb-2" data-pct="{{ a.readiness.score }}"><span>{{ a.readiness.score }}</span></div>
+      <p class="mb-1"><strong>{{ a.readiness.level }}</strong></p>
+      <ul class="list-unstyled small text-start">{% for p in a.readiness.parts %}<li>{{ p.label }}: {{ p.value }}% (weight {{ p.weight }}%)</li>{% endfor %}</ul>
+      {% else %}<p class="text-muted small">Not enough data yet.</p>{% endif %}
+      <p class="small text-muted text-start">{{ a.readiness.formula }}</p>
+    </div></div>
+    <div class="col-lg-8"><div class="fm-card p-4 h-100">
+      <h2 class="h6">Target match{% if a.target.title %}: {{ a.target.title }}{% endif %}</h2>
+      {% if a.gap %}
+        <p class="display-6 mb-2">{{ a.gap.match_percent }}%</p>
+        <div class="mb-2"><strong class="small">Matching</strong><br>{% for s in a.gap.matching %}<span class="fm-chip fm-chip--green me-1">{{ s }}</span>{% else %}<span class="text-muted small">none</span>{% endfor %}</div>
+        <div><strong class="small">Missing</strong><br>{% for s in a.gap.missing %}<span class="fm-chip fm-chip--red me-1">{{ s }}</span>{% else %}<span class="text-muted small">none - you cover everything</span>{% endfor %}</div>
+        <p class="small text-muted mt-2 mb-0">{{ a.gap.formula }}</p>
+      {% else %}<div class="fm-empty"><p class="mb-0">Choose a target above to compare your skills.</p></div>{% endif %}
+    </div></div>
+
+    <div class="col-lg-4"><div class="fm-card p-4"><h2 class="h6">Match breakdown</h2><div class="fm-chart-box fm-chart-box--sm"><canvas id="doughnutChart" role="img" aria-label="Matching versus missing skills"></canvas></div></div></div>
+    <div class="col-lg-8"><div class="fm-card p-4"><h2 class="h6">Most demanded skills</h2>
+      <div class="fm-chart-box"><canvas id="demandChart" role="img" aria-label="Most demanded skills"></canvas></div>
+      <p class="small text-muted mt-2 mb-0">{{ a.demand.source_label }}; sample of {{ a.demand.sample_size }} of about {{ a.demand.total_jobs }} documents{% if a.demand.cached %} (cached){% endif %}.</p></div></div>
+    <div class="col-lg-6"><div class="fm-card p-4"><h2 class="h6">You vs. market (top demanded skills)</h2><div class="fm-chart-box"><canvas id="radarChart" role="img" aria-label="Radar of your skills against demand"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="fm-card p-4 h-100"><h2 class="h6">Demanded skills you do not list</h2>
+      {% for s in a.market_missing %}<span class="fm-chip fm-chip--amber me-1 mb-1">{{ s }}</span>{% else %}<p class="text-muted small">Nothing missing among the sampled top skills, or no demand data.</p>{% endfor %}</div></div>
+
+    {% if a.roadmap %}
+    <div class="col-12"><div class="fm-card p-4"><h2 class="h6">Roadmap: {{ a.roadmap.interest }} ({{ a.roadmap.coverage_percent }}% already covered)</h2>
+      <p class="small text-muted">{{ a.roadmap.note }}</p>
+      <div class="row g-3">{% for st in a.roadmap.stages %}<div class="col-md-4"><h3 class="h6">{{ loop.index }}. {{ st.stage }}</h3>
+        {% for l in st.learn %}<div class="small mb-1"><i class="fa-regular fa-circle me-1"></i>{{ l.skill }}{% if l.demand %} <span class="text-muted">({{ l.demand }} postings)</span>{% endif %}</div>{% endfor %}
+        {% for h in st.have %}<div class="small mb-1 text-success"><i class="fa-solid fa-circle-check me-1"></i>{{ h }}</div>{% endfor %}</div>{% endfor %}</div>
+    </div></div>{% endif %}
+
+    <div class="col-12"><div class="fm-card p-4"><h2 class="h6">Learning resources</h2>
+      {% for r in a.resources %}<div class="small mb-1"><strong>{{ r.skill }}</strong>:
+        {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.label }}</a> <span class="fm-chip fm-chip--gray">official</span>
+        {% else %}{{ r.label }} <span class="fm-chip fm-chip--gray">category</span>{% endif %}</div>
+      {% else %}<p class="text-muted small mb-0">Pick a target or career interest to see resources.</p>{% endfor %}</div></div>
+  </div>
+</div>
+<script type="application/json" id="sgData">{{ {'user': a.skills, 'gap': a.gap, 'demand': a.demand.skills}|tojson }}</script>
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/skillgap.js') }}?v={{ asset_v('js/skillgap.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{#
+  Explanation block shown inside a recommendation card (Phase 11).
+  Expects:  xai     the explanation dict from services/explainability_service.py (may be None)
+            xai_id  a value that is unique on the page (used for the collapse id)
+  Everything shown here is derived from the recommendation's own scores; nothing is made up.
+#}
+{% if xai %}
+{% set icons = {'strong': 'fa-circle-check', 'partial': 'fa-circle-half-stroke', 'weak': 'fa-circle-xmark', 'unavailable': 'fa-circle-minus'} %}
+{% set tone = 'strong' if xai.overall.percent >= 80 else 'good' if xai.overall.percent >= 60 else 'moderate' if xai.overall.percent >= 40 else 'weak' %}
+<div class="fm-xai">
+
+  {# ---- 1. At a glance ---- #}
+  <div class="fm-xai-glance">
+    <span class="fm-xai-label fm-xai-label--{{ tone }}" title="This label only describes the score (80% and above = strong, 60% good, 40% moderate).">{{ xai.overall.label }}</span>
+    {% if xai.coverage.compared < xai.coverage.total %}<span class="fm-xai-coverage" title="The other factors could not be compared (see below), so the score rests on less evidence.">based on {{ xai.coverage.compared }} of {{ xai.coverage.total }} factors</span>{% endif %}
+    {% if xai.strengths %}
+    <ul class="fm-xai-list fm-xai-list--good">
+      {% for item in xai.strengths %}<li><i class="fa-solid fa-circle-check"></i>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if xai.gaps %}
+    <ul class="fm-xai-list fm-xai-list--gap">
+      {% for item in xai.gaps %}<li><i class="fa-solid fa-circle-exclamation"></i>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if xai.not_compared %}
+    <div class="fm-xai-skipped"><i class="fa-solid fa-circle-minus"></i>Not compared: {{ xai.not_compared | map(attribute='label') | join(', ') }}</div>
+    {% endif %}
+  </div>
+
+  {# ---- 2. Score breakdown (collapsible) ---- #}
+  {% if xai.show_breakdown %}
+  <button class="fm-xai-toggle collapsed" type="button" data-bs-toggle="collapse"
+          data-bs-target="#xai-{{ xai_id }}" aria-expanded="false" aria-controls="xai-{{ xai_id }}">
+    <i class="fa-solid fa-chart-simple me-1"></i>How was this score calculated?
+    <i class="fa-solid fa-chevron-down fm-xai-chevron"></i>
+  </button>
+
+  <div class="collapse" id="xai-{{ xai_id }}">
+    <div class="fm-xai-panel">
+      <p class="fm-xai-formula">{{ xai.formula }}</p>
+
+      {% for f in xai.factors %}
+      <div class="fm-xai-factor fm-xai-factor--{{ f.status }}">
+        <div class="fm-xai-factor-head">
+          <span class="fm-xai-icon"><i class="fa-solid {{ icons[f.status] }}"></i></span>
+          <strong class="fm-xai-name">{{ f.label }}</strong>
+          {% if f.available %}
+            <span class="fm-xai-score">{{ f.percent }}%</span>
+            <span class="fm-xai-weight">&times; weight {{ f.weight_used_percent }}%{% if f.weight_used_percent != f.weight_percent %} <em>(normally {{ f.weight_percent }}%)</em>{% endif %}</span>
+            <span class="fm-xai-points">+{{ '%.1f' | format(f.points) }} <small>of {{ '%.1f' | format(f.max_points) }} pts</small></span>
+          {% else %}
+            <span class="fm-xai-na">not compared</span>
+          {% endif %}
+        </div>
+
+        {% if f.available %}
+        <div class="fm-xai-bar" role="progressbar" aria-label="{{ f.label }} score" aria-valuenow="{{ f.percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fm-xai-bar-fill" style="width: {{ f.percent }}%;"></div>
+        </div>
+        {% endif %}
+
+        <p class="fm-xai-summary">{{ f.summary }}</p>
+
+        {% if f.matching or f.missing %}
+        <div class="fm-xai-tags">
+          {% for skill in f.matching %}<span class="fm-skill-chip fm-skill-chip--match"><i class="fa-solid fa-check me-1"></i>{{ skill }}</span>{% endfor %}
+          {% for skill in f.missing %}<span class="fm-skill-chip fm-skill-chip--missing"><i class="fa-solid fa-minus me-1"></i>{{ skill }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if f.shared_terms %}
+        <div class="fm-xai-tags">
+          {% for term in f.shared_terms %}<span class="fm-skill-chip" title="Share of the text similarity this word accounts for">{{ term.term }} <small>{{ '%.0f' | format(term.share * 100) }}%</small></span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="fm-xai-total">
+        <span>Total points</span>
+        <strong>{{ xai.equation }}</strong>
+        <span class="fm-xai-total-note">&rarr; {{ xai.overall.percent }}% overall</span>
+      </div>
+
+      {% if xai.notes %}
+      <ul class="fm-xai-notes">
+        {% for note in xai.notes %}<li>{{ note }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}

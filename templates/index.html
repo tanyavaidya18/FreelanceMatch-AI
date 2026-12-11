@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}FreelanceMatch — Find the Right Talent. Build the Right Team.{% endblock %}
+
+{% block content %}
+
+<nav class="navbar navbar-expand-lg fm-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand fm-brand" href="/">
+            <span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span>
+            FreelanceMatch
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#fmNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="fmNav">
+            <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                <li class="nav-item"><a class="nav-link" href="#how-it-works">How It Works</a></li>
+                <li class="nav-item"><a class="nav-link" href="#skills">Skills</a></li>
+                <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                {% if session.get('user_id') %}
+                <li class="nav-item ms-lg-3">
+                    <a class="btn fm-btn-primary" href="{{ url_for(
+                        'client.dashboard' if session.get('role') == 'CLIENT'
+                        else 'freelancer.dashboard' if session.get('role') == 'FREELANCER'
+                        else 'admin.dashboard'
+                    ) }}">Go to Dashboard</a>
+                </li>
+                {% else %}
+                <li class="nav-item ms-lg-3">
+                    <a class="btn fm-btn-outline" href="{{ url_for('auth.login') }}">Log In</a>
+                </li>
+                <li class="nav-item ms-lg-2">
+                    <a class="btn fm-btn-primary" href="{{ url_for('auth.register') }}">Get Started</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<header class="fm-hero">
+    <div class="container">
+        <div class="row align-items-center gy-5">
+            <div class="col-lg-6">
+                <span class="fm-eyebrow"><i class="fa-solid fa-wand-magic-sparkles"></i> AI-powered matching</span>
+                <h1 class="fm-hero-title">Find the Right Talent.<br>Build the Right Team.</h1>
+                <p class="fm-hero-sub">
+                    AI-powered recommendations connecting clients with the right freelancers
+                    and freelancers with the right opportunities.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a href="{{ url_for('auth.register') }}" class="btn fm-btn-primary btn-lg">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Find a Freelancer
+                    </a>
+                    <a href="{{ url_for('auth.register') }}" class="btn fm-btn-outline btn-lg">
+                        <i class="fa-solid fa-briefcase me-2"></i>Find Projects
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="fm-match-visual">
+                    <svg viewBox="0 0 480 360" class="fm-match-svg" role="img" aria-label="Client and freelancer being matched">
+                        <line id="fmMatchLine" x1="90" y1="90" x2="390" y2="270" class="fm-match-line" />
+                        <circle cx="240" cy="180" r="34" class="fm-match-pulse" />
+                        <g class="fm-node fm-node-client" transform="translate(90,90)">
+                            <circle r="46" class="fm-node-circle"></circle>
+                            <text class="fm-node-icon" text-anchor="middle" dy="8">
+                                <tspan font-family="'Font Awesome 6 Free'" font-weight="900">&#xf007;</tspan>
+                            </text>
+                            <text class="fm-node-label" text-anchor="middle" y="72">Client</text>
+                        </g>
+                        <g class="fm-node fm-node-freelancer" transform="translate(390,270)">
+                            <circle r="46" class="fm-node-circle fm-node-circle--accent"></circle>
+                            <text class="fm-node-icon" text-anchor="middle" dy="8">
+                                <tspan font-family="'Font Awesome 6 Free'" font-weight="900">&#xf121;</tspan>
+                            </text>
+                            <text class="fm-node-label" text-anchor="middle" y="72">Freelancer</text>
+                        </g>
+                        <g class="fm-match-badge" transform="translate(240,180)">
+                            <circle r="24" class="fm-match-badge-circle"></circle>
+                            <text class="fm-match-badge-icon" text-anchor="middle" dy="6">
+                                <tspan font-family="'Font Awesome 6 Free'" font-weight="900">&#xf00c;</tspan>
+                            </text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<section id="about" class="fm-section">
+    <div class="container">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-6">
+                <span class="fm-section-eyebrow">About FreelanceMatch</span>
+                <h2 class="fm-section-title">A smarter way to find who you need next</h2>
+                <p class="fm-section-text">
+                    FreelanceMatch connects clients and freelancers using intelligent recommendation
+                    techniques instead of endless manual searching. Clients describe what they need,
+                    freelancers describe what they can do, and the platform learns to surface the
+                    matches that actually fit &mdash; based on skills, project type, and experience.
+                </p>
+                <p class="fm-section-text">The goal is simple: less time browsing, more time building.</p>
+            </div>
+            <div class="col-lg-6">
+                <div class="fm-about-card">
+                    <div class="fm-about-row">
+                        <i class="fa-solid fa-bullseye"></i>
+                        <div><h6>Relevance first</h6><p>Matches are ranked by fit, not just keywords.</p></div>
+                    </div>
+                    <div class="fm-about-row">
+                        <i class="fa-solid fa-people-arrows"></i>
+                        <div><h6>Two-sided by design</h6><p>Built for clients posting work and freelancers seeking it.</p></div>
+                    </div>
+                    <div class="fm-about-row">
+                        <i class="fa-solid fa-database"></i>
+                        <div><h6>Grounded in real data</h6><p>Trained on real-world freelance job posting patterns.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="how-it-works" class="fm-section fm-section--muted">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="fm-section-eyebrow">How It Works</span>
+            <h2 class="fm-section-title">From project to match, in three steps</h2>
+        </div>
+        <div class="fm-flow">
+            <div class="fm-flow-step">
+                <div class="fm-flow-icon"><i class="fa-solid fa-file-pen"></i></div>
+                <h5>Post a Project</h5>
+                <p>Clients describe the work: scope, skills needed, and budget.</p>
+            </div>
+            <div class="fm-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="fm-flow-step">
+                <div class="fm-flow-icon fm-flow-icon--accent"><i class="fa-solid fa-brain"></i></div>
+                <h5>Smart Recommendation</h5>
+                <p>The engine analyzes skills and project details to rank the best fits.</p>
+            </div>
+            <div class="fm-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="fm-flow-step">
+                <div class="fm-flow-icon"><i class="fa-solid fa-handshake"></i></div>
+                <h5>Connect with the Right Talent</h5>
+                <p>Clients and freelancers connect directly to get started.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="skills" class="fm-section">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="fm-section-eyebrow">Popular Skills</span>
+            <h2 class="fm-section-title">A sample of what people are hiring for</h2>
+            <p class="fm-section-note">
+                <i class="fa-solid fa-circle-info me-1"></i>
+                These are illustrative examples for the initial UI &mdash; not yet extracted from the dataset.
+            </p>
+        </div>
+        <div class="row g-4">
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-brands fa-python"></i><span>Python</span></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-brands fa-square-js"></i><span>JavaScript</span></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-brands fa-react"></i><span>React</span></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-solid fa-pen-ruler"></i><span>UI/UX</span></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-solid fa-chart-line"></i><span>Data Science</span></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="fm-skill-card"><i class="fa-solid fa-palette"></i><span>Graphic Design</span></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="fm-section fm-section--dark">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="fm-section-eyebrow fm-section-eyebrow--light">Why FreelanceMatch</span>
+            <h2 class="fm-section-title fm-section-title--light">Built to save time on both sides</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3"><div class="fm-why-card"><i class="fa-solid fa-wand-magic-sparkles"></i><h6>Smart Matching</h6><p>Recommendations that go beyond simple keyword search.</p></div></div>
+            <div class="col-md-6 col-lg-3"><div class="fm-why-card"><i class="fa-solid fa-layer-group"></i><h6>Skill-Based Recommendations</h6><p>Matches weighted by the skills a project actually needs.</p></div></div>
+            <div class="col-md-6 col-lg-3"><div class="fm-why-card"><i class="fa-solid fa-bolt"></i><h6>Faster Hiring</h6><p>Spend less time filtering and more time reviewing real fits.</p></div></div>
+            <div class="col-md-6 col-lg-3"><div class="fm-why-card"><i class="fa-solid fa-compass"></i><h6>Personalized Opportunities</h6><p>Freelancers see projects aligned with their own skill set.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<footer id="contact" class="fm-footer">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-lg-4">
+                <a class="fm-brand fm-brand--footer" href="/">
+                    <span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span>
+                    FreelanceMatch
+                </a>
+                <p class="fm-footer-text">Connecting clients and freelancers through intelligent, skill-based recommendations.</p>
+            </div>
+            <div class="col-lg-2 col-6">
+                <h6 class="fm-footer-heading">Company</h6>
+                <ul class="fm-footer-links"><li><a href="#about">About</a></li><li><a href="#how-it-works">How It Works</a></li></ul>
+            </div>
+            <div class="col-lg-2 col-6">
+                <h6 class="fm-footer-heading">Get In Touch</h6>
+                <ul class="fm-footer-links"><li><a href="#contact">Contact</a></li></ul>
+            </div>
+        </div>
+        <hr class="fm-footer-divider">
+        <p class="fm-footer-copy">&copy; 2024 FreelanceMatch. All rights reserved.</p>
+    </div>
+</footer>
+
+{% endblock %}

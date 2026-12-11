@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sign-in code — FreelanceMatch{% endblock %}
+{% block content %}
+<div class="fm-auth-page"><div class="fm-auth-card">
+  <a href="/" class="fm-auth-brand"><span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span> FreelanceMatch</a>
+  <h1 class="fm-auth-title">Enter your sign-in code</h1><p class="fm-auth-subtitle">We emailed a 6-digit code to the address on your account.</p>
+  <form method="post" action="{{ url_for('auth_extra.login_otp') }}" novalidate>{{ csrf_input() }}
+    <div class="mb-4"><label class="fm-form-label" for="code">6-digit code</label><input id="code" name="code" class="fm-form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></div>
+    <button class="btn fm-btn-primary fm-auth-submit" type="submit">Continue</button></form>
+</div></div>
+{% endblock %}

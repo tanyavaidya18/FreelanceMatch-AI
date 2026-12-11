@@ -1,0 +1,23 @@
+{% if session.get('user_id') and session.get('role') in ('FREELANCER', 'CLIENT') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}?v={{ asset_v('css/chatbot.css') }}">
+<button type="button" class="fm-bot-fab" id="fmBotFab" aria-label="Open assistant chat" aria-expanded="false" aria-controls="fmBotPanel">
+  <i class="fa-solid fa-robot" aria-hidden="true"></i>
+</button>
+<section class="fm-bot-panel" id="fmBotPanel" role="dialog" aria-label="FreelanceMatch assistant" data-role="{{ session.get('role') }}">
+  <div class="fm-bot-head">
+    <i class="fa-solid fa-robot" aria-hidden="true"></i>
+    <div class="flex-grow-1"><strong>Assistant</strong>
+      <div class="fm-bot-mode" id="fmBotMode" aria-live="polite">Local rules mode</div></div>
+    <button type="button" class="fm-bot-iconbtn" id="fmBotClear" aria-label="Clear conversation" title="Clear conversation"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+    <button type="button" class="fm-bot-iconbtn" id="fmBotClose" aria-label="Close assistant"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+  </div>
+  <div class="fm-bot-body" id="fmBotBody" aria-live="polite"></div>
+  <div class="fm-bot-suggest px-3 pb-2" id="fmBotSuggest"></div>
+  <form class="fm-bot-foot" id="fmBotForm" autocomplete="off">
+    <label class="visually-hidden" for="fmBotInput">Message</label>
+    <input class="form-control" id="fmBotInput" maxlength="500" placeholder="Ask about projects, skills, scores..." required>
+    <button class="btn fm-btn" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+  </form>
+</section>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}?v={{ asset_v('js/chatbot.js') }}" defer></script>
+{% endif %}

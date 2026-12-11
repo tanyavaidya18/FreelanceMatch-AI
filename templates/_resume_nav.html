@@ -1,0 +1,7 @@
+<ul class="fm-rec-tabs mb-4">
+  <li><a class="{{ 'active' if active == 'index' }}" href="{{ url_for('resume.index') }}"><i class="fa-solid fa-file-lines me-1"></i>Analysis</a></li>
+  <li><a class="{{ 'active' if active == 'review' }}" href="{{ url_for('resume.review') }}"><i class="fa-solid fa-list-check me-1"></i>Review &amp; update profile</a></li>
+  <li><a class="{{ 'active' if active == 'recs' }}" href="{{ url_for('resume.recommendations') }}"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Job matches</a></li>
+  <li><a class="{{ 'active' if active == 'compare' }}" href="{{ url_for('resume.compare') }}"><i class="fa-solid fa-scale-balanced me-1"></i>Compare with a job</a></li>
+  <li><a class="{{ 'active' if active == 'preview' }}" href="{{ url_for('resume.preview') }}"><i class="fa-solid fa-eye me-1"></i>Preview</a></li>
+</ul>

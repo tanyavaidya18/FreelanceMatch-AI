@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Messages — FreelanceMatch{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/messaging.css') }}">{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container-fluid py-4 fm-msg-wrap">
+  <div class="fm-page-head">
+    <div>
+      <h2>Messages</h2>
+      <p class="text-muted mb-0">Private conversations between clients and freelancers.</p>
+    </div>
+  </div>
+
+  <div class="fm-chat-layout {% if current %}has-thread{% endif %}" id="fmChat"
+       data-conv="{{ current.id if current else '' }}" data-me="{{ session.get('user_id') }}"
+       data-partner="{{ current.partner.id if current else '' }}">
+    <aside class="fm-chat-list" aria-label="Conversations">
+      <form method="get" action="{{ url_for('messaging.inbox') }}" class="p-3 border-bottom" role="search">
+        <label for="msgSearch" class="visually-hidden">Search conversations</label>
+        <input id="msgSearch" name="q" value="{{ q }}" maxlength="60" class="form-control form-control-sm"
+               placeholder="Search people or messages" autocomplete="off">
+      </form>
+      {% for c in conversations %}
+      <a class="fm-chat-row {% if current and current.id == c.id %}active{% endif %}" data-conv-row="{{ c.id }}"
+         href="{{ url_for('messaging.thread', conv_id=c.id) }}" {% if current and current.id == c.id %}aria-current="page"{% endif %}>
+        <span class="fm-online {% if c.online %}on{% endif %}" data-presence-user="{{ c.partner.id }}" title="{{ 'Online' if c.online else 'Offline' }}"></span>
+        <span class="flex-grow-1 min-w-0">
+          <span class="d-flex justify-content-between gap-2">
+            <strong class="text-truncate">{{ c.partner.name }}</strong>
+            <small class="text-muted text-nowrap" data-time="{{ c.updated_at }}"></small>
+          </span>
+          <span class="d-block small text-muted text-truncate" data-preview>
+            {% if c.last_message %}{{ 'You: ' if c.last_message.mine }}{{ c.last_message.body }}{% endif %}
+          </span>
+        </span>
+        <span class="badge rounded-pill bg-primary" data-unread {% if not c.unread %}hidden{% endif %}>{{ c.unread }}</span>
+      </a>
+      {% else %}
+      <div class="fm-empty">
+        <h3>{{ 'No matching conversations' if q else 'No conversations yet' }}</h3>
+        <p class="mb-0 small">{{ 'Try another name or word.' if q else 'Open a profile or a project application and choose “Message” to start one.' }}</p>
+      </div>
+      {% endfor %}
+    </aside>
+    <section class="fm-chat-main" aria-label="Conversation">
+      {% block thread %}
+      <div class="fm-empty my-auto"><h3>Select a conversation</h3><p class="mb-0 small">Your messages appear here in real time.</p></div>
+      {% endblock %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/messaging.js') }}?v={{ asset_v('js/messaging.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,15 @@
+{# Sidebar for the admin pages. Expects `active` = dashboard | analytics | evaluation. #}
+<aside class="fm-admin-side" aria-label="Admin navigation">
+  <span class="fm-admin-side-title">Admin</span>
+  <nav class="nav flex-lg-column gap-1">
+    <a class="fm-admin-link {% if active == 'dashboard' %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-gauge"></i><span>Overview</span></a>
+    <a class="fm-admin-link {% if active == 'analytics' %}is-active{% endif %}" href="{{ url_for('admin.analytics_page') }}"><i class="fa-solid fa-chart-column"></i><span>Analytics</span></a>
+    <a class="fm-admin-link {% if active == 'evaluation' %}is-active{% endif %}" href="{{ url_for('admin.evaluation_page') }}"><i class="fa-solid fa-flask-vial"></i><span>Model evaluation</span></a>
+    {% if has_endpoint and has_endpoint('admin_ai.insights') %}
+    <a class="fm-admin-link {% if active == 'insights' %}is-active{% endif %}" href="{{ url_for('admin_ai.insights') }}"><i class="fa-solid fa-chart-line"></i><span>Insights</span></a>
+    <a class="fm-admin-link {% if active == 'flagged' %}is-active{% endif %}" href="{{ url_for('admin_ai.flagged') }}"><i class="fa-solid fa-flag"></i><span>Flagged jobs</span></a>
+    <a class="fm-admin-link {% if active == 'reports' %}is-active{% endif %}" href="{{ url_for('admin_ai.reports') }}"><i class="fa-solid fa-user-shield"></i><span>Reported users</span></a>
+    <a class="fm-admin-link {% if active == 'audit' %}is-active{% endif %}" href="{{ url_for('admin_ai.audit') }}"><i class="fa-solid fa-clipboard-list"></i><span>Activity log</span></a>
+    {% endif %}
+  </nav>
+</aside>

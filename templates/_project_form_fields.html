@@ -1,0 +1,61 @@
+{# Shared fields for create_project.html and edit_project.html.
+   Expects a `values` dict with: title, description, required_skills (list
+   or comma string), budget, budget_type, experience_level, category,
+   location, deadline. #}
+<div class="row g-3">
+  <div class="col-12">
+    <label class="fm-form-label" for="title">Project Title</label>
+    <input type="text" id="title" name="title" class="fm-form-control" required
+           value="{{ values.title or '' }}" placeholder="e.g. Build a React dashboard">
+  </div>
+
+  <div class="col-12">
+    <label class="fm-form-label" for="description">Description</label>
+    <textarea id="description" name="description" rows="5" class="fm-form-control" required
+              placeholder="Describe the scope of work...">{{ values.description or '' }}</textarea>
+  </div>
+
+  <div class="col-12">
+    <label class="fm-form-label" for="required_skills">Required Skills</label>
+    <input type="text" id="required_skills" name="required_skills" class="fm-form-control"
+           value="{{ (values.required_skills | join(', ')) if values.required_skills is iterable and values.required_skills is not string else (values.required_skills or '') }}"
+           placeholder="Python, Flask, MongoDB">
+    <div class="form-text">Comma-separated.</div>
+  </div>
+
+  <div class="col-md-4">
+    <label class="fm-form-label" for="budget">Budget (USD)</label>
+    <input type="number" step="0.01" min="0" id="budget" name="budget" class="fm-form-control"
+           value="{{ values.budget if values.budget is not none else '' }}">
+  </div>
+  <div class="col-md-4">
+    <label class="fm-form-label" for="budget_type">Budget Type</label>
+    <select id="budget_type" name="budget_type" class="fm-form-control">
+      <option value="" {% if not values.budget_type %}selected{% endif %}>Select...</option>
+      <option value="FIXED" {% if values.budget_type == 'FIXED' %}selected{% endif %}>Fixed</option>
+      <option value="HOURLY" {% if values.budget_type == 'HOURLY' %}selected{% endif %}>Hourly</option>
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="fm-form-label" for="experience_level">Experience Level</label>
+    <select id="experience_level" name="experience_level" class="fm-form-control">
+      <option value="" {% if not values.experience_level %}selected{% endif %}>Select...</option>
+      <option value="ENTRY" {% if values.experience_level == 'ENTRY' %}selected{% endif %}>Entry</option>
+      <option value="INTERMEDIATE" {% if values.experience_level == 'INTERMEDIATE' %}selected{% endif %}>Intermediate</option>
+      <option value="EXPERT" {% if values.experience_level == 'EXPERT' %}selected{% endif %}>Expert</option>
+    </select>
+  </div>
+
+  <div class="col-md-4">
+    <label class="fm-form-label" for="category">Category</label>
+    <input type="text" id="category" name="category" class="fm-form-control" value="{{ values.category or '' }}">
+  </div>
+  <div class="col-md-4">
+    <label class="fm-form-label" for="location">Location</label>
+    <input type="text" id="location" name="location" class="fm-form-control" value="{{ values.location or '' }}">
+  </div>
+  <div class="col-md-4">
+    <label class="fm-form-label" for="deadline">Deadline</label>
+    <input type="date" id="deadline" name="deadline" class="fm-form-control" value="{{ values.deadline or '' }}">
+  </div>
+</div>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Reported users — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container-xl py-4"><div class="fm-admin-shell">
+  {% include "_admin_nav.html" %}
+  <main class="fm-admin-main">
+    <div class="fm-dash-header"><div><h2 class="mb-1">Reported users</h2>
+      <p class="text-muted mb-0">Reports never cause automatic action. Suspension is a manual decision that needs a reason and typed confirmation.</p></div></div>
+    <form class="row g-2 mb-3" method="get"><div class="col-auto"><label class="visually-hidden" for="r-status">Status</label>
+      <select id="r-status" name="status" class="fm-form-control"><option value="">All</option>
+        {% for s in ('OPEN','REVIEWED','DISMISSED','ACTION_TAKEN') %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }} ({{ counts.get(s, 0) }})</option>{% endfor %}</select></div>
+      <div class="col-auto"><button class="btn fm-btn-outline" type="submit">Filter</button></div></form>
+    {% if rows %}{% for r in rows %}
+    <div class="fm-card p-3 mb-3">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><strong>{{ r.reported.name if r.reported else 'Unknown' }}</strong> {% if r.reported %}<span class="fm-chip">{{ r.reported.role }}</span><span class="fm-chip">{{ r.reported.get('status', 'ACTIVE') }}</span>{% endif %}
+          <div class="small text-muted">Reported by {{ r.reporter.name if r.reporter else 'Unknown' }} · {{ r.reason }} · {{ r.report_count }} report(s) about this user</div></div>
+        <span class="fm-chip">{{ r.status }}</span></div>
+      {% if r.details %}<p class="mt-2 mb-2">{{ r.details }}</p>{% endif %}
+      {% if r.admin_note %}<p class="small text-muted">Admin note: {{ r.admin_note }}</p>{% endif %}
+      <form method="post" action="{{ url_for('admin_ai.report_status', report_id=r._id) }}" class="row g-2 align-items-end mb-2">{{ csrf_input() }}
+        <div class="col-md-5"><label class="fm-form-label" for="n-{{ r._id }}">Note</label><input id="n-{{ r._id }}" name="note" maxlength="500" class="fm-form-control"></div>
+        <div class="col-auto">{% for s, label in (('REVIEWED','Mark reviewed'),('DISMISSED','Dismiss'),('ACTION_TAKEN','Action taken')) %}<button class="btn fm-btn-outline" name="status" value="{{ s }}" type="submit">{{ label }}</button> {% endfor %}</div></form>
+      {% if r.reported and r.reported.role != 'ADMIN' and r.reported.get('status') != 'DELETED' %}
+      {% if r.reported.get('status') == 'SUSPENDED' %}
+      <form method="post" action="{{ url_for('admin_ai.reactivate', user_id=r.reported_id) }}">{{ csrf_input() }}<button class="btn fm-btn-outline" type="submit">Reactivate user</button></form>
+      {% else %}
+      <details><summary class="small">Suspend this user (manual action)</summary>
+      <form method="post" action="{{ url_for('admin_ai.suspend', user_id=r.reported_id) }}" class="row g-2 align-items-end mt-1">{{ csrf_input() }}
+        <div class="col-md-5"><label class="fm-form-label" for="sr-{{ r._id }}">Reason</label><input id="sr-{{ r._id }}" name="reason" maxlength="300" required class="fm-form-control"></div>
+        <div class="col-md-3"><label class="fm-form-label" for="sc-{{ r._id }}">Type SUSPEND</label><input id="sc-{{ r._id }}" name="confirm" autocomplete="off" class="fm-form-control"></div>
+        <div class="col-auto"><button class="btn btn-danger" type="submit">Suspend</button></div></form></details>
+      {% endif %}{% endif %}
+    </div>{% endfor %}
+    {% set base_url_endpoint = 'admin_ai.reports' %}{% include "_pagination.html" %}
+    {% else %}<div class="fm-empty-state"><i class="fa-solid fa-user-shield"></i><p>No reports.</p></div>{% endif %}
+  </main></div></div></div>
+{% endblock %}

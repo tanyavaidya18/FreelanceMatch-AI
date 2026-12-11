@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}My Projects — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5">
+    <div class="fm-dash-header">
+      <div>
+        <h2 class="mb-1">My Projects</h2>
+        <p class="text-muted mb-0">{{ projects | length }} project(s) posted.</p>
+      </div>
+      <a href="{{ url_for('client.create_project_route') }}" class="btn fm-btn-primary"><i class="fa-solid fa-plus me-2"></i>Post a Project</a>
+    </div>
+
+    {% if projects %}
+    <div class="row g-4 mt-1">
+      {% for project in projects %}
+      <div class="col-md-6">
+        <div class="fm-project-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h5 class="mb-0">{{ project.title }}</h5>
+            <span class="fm-status-badge fm-status-badge--{{ project.status | lower }}">{{ project.status }}</span>
+          </div>
+          <p class="text-muted small mb-2">{{ project.description[:140] }}{% if project.description|length > 140 %}...{% endif %}</p>
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            {% for skill in project.required_skills %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+          </div>
+          <div class="fm-project-meta mb-3">
+            <span><i class="fa-solid fa-sack-dollar me-1"></i>{{ project.budget if project.budget is not none else "N/A" }} ({{ project.budget_type or "N/A" }})</span>
+            <span><i class="fa-solid fa-layer-group me-1"></i>{{ project.experience_level or "Any" }}</span>
+            <span><i class="fa-solid fa-location-dot me-1"></i>{{ project.location or "Remote" }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('client.project_detail', project_id=project._id) }}" class="btn btn-sm fm-btn-outline">View</a>
+            {% set app_info = (application_counts or {}).get(project._id | string) %}
+            <a href="{{ url_for('applications.for_project', project_id=project._id) }}" class="btn btn-sm fm-btn-outline">
+              <i class="fa-solid fa-inbox me-1"></i>Applications{% if app_info %} ({{ app_info.total }}){% endif %}{% if app_info and app_info.pending %} <span class="fm-new-dot" title="{{ app_info.pending }} pending"></span>{% endif %}
+            </a>
+            <a href="{{ url_for('client.project_recommendations', project_id=project._id) }}" data-fm-loading="Ranking freelancers for this project…" class="btn btn-sm fm-btn-primary"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Recommended</a>
+            <a href="{{ url_for('client.edit_project', project_id=project._id) }}" class="btn btn-sm fm-btn-outline">Edit</a>
+            <form method="POST" action="{{ url_for('client.delete_project_route', project_id=project._id) }}"
+                  onsubmit="return confirm('Delete this project? This cannot be undone.');" class="ms-auto">
+  {{ csrf_input() }}
+              <button type="submit" class="btn btn-sm fm-btn-danger">Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="fm-empty-state">
+      <i class="fa-solid fa-inbox"></i>
+      <p>You haven't posted any projects yet.</p>
+      <a href="{{ url_for('client.create_project_route') }}" class="btn fm-btn-primary">Post your first project</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

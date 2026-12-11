@@ -1,0 +1,14 @@
+.fm-bot-mode { font-size: .72rem; opacity: .85; }
+.fm-bot-iconbtn { background: transparent; border: 0; color: #fff; padding: 4px 7px; border-radius: 8px; }
+.fm-bot-iconbtn:hover, .fm-bot-iconbtn:focus-visible { background: rgba(255,255,255,.2); }
+.fm-bot-msg { white-space: pre-wrap; }
+.fm-bot-card { display: block; background: var(--fm-white); border: 1px solid var(--fm-border); border-radius: 12px; padding: 8px 10px; text-decoration: none; color: inherit; font-size: .82rem; }
+.fm-bot-card:hover, .fm-bot-card:focus-visible { border-color: var(--fm-indigo); }
+.fm-bot-card .t { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.fm-bot-card .kind { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--fm-indigo); }
+.fm-bot-card .b { color: #6b7280; }
+.fm-bot-card .s { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.fm-bot-card .s span { background: var(--fm-bg); border: 1px solid var(--fm-border); border-radius: 999px; padding: 0 7px; font-size: .7rem; }
+.fm-bot-note { font-size: .7rem; color: #6b7280; }
+.fm-bot-cards { display: flex; flex-direction: column; gap: 6px; align-self: stretch; }
+.fm-bot-typing { opacity: .7; font-style: italic; }

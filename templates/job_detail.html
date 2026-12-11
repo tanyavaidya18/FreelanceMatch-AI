@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ job.title }} — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 800px;">
+    <div class="fm-stat-card">
+      <span class="fm-status-badge fm-status-badge--open mb-2" style="display:inline-block;">
+        <i class="fa-solid fa-globe me-1"></i>Real Upwork Listing
+      </span>
+      <h2 class="mb-3">{{ job.title }}</h2>
+
+      <p class="fm-project-meta mb-4">
+        <span><i class="fa-solid fa-location-dot me-1"></i>{{ job.location or "Unspecified" }}</span>
+        <span><i class="fa-solid fa-clock me-1"></i>{{ "Hourly" if job.is_hourly else "Fixed" }}</span>
+        <span><i class="fa-solid fa-sack-dollar me-1"></i>
+          {% if job.is_hourly and job.hourly_low %}${{ job.hourly_low }}-${{ job.hourly_high }}/hr
+          {% elif job.budget %}${{ job.budget }}
+          {% else %}N/A{% endif %}
+        </span>
+        {% if job.published_date %}<span><i class="fa-solid fa-calendar me-1"></i>{{ job.published_date }}</span>{% endif %}
+      </p>
+
+      <h6 class="fm-form-label">Description</h6>
+      <p style="white-space: pre-wrap;">{{ job.description }}</p>
+
+      <div class="d-flex gap-2 mt-4">
+        {% if job.source_url %}
+        <a href="{{ job.source_url }}" target="_blank" rel="noopener" class="btn fm-btn-primary">
+          <i class="fa-solid fa-arrow-up-right-from-square me-2"></i>View Original Job on Upwork
+        </a>
+        {% endif %}
+        <a href="{{ url_for('jobs.browse') }}" class="btn fm-btn-outline">Back to Jobs</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

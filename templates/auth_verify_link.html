@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Confirm your email — FreelanceMatch{% endblock %}
+{% block content %}
+<div class="fm-auth-page"><div class="fm-auth-card">
+  <a href="/" class="fm-auth-brand"><span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span> FreelanceMatch</a>
+  {% if valid %}<h1 class="fm-auth-title">Confirm your email</h1><p class="fm-auth-subtitle">Press the button to finish verifying your address.</p>
+  <form method="post" action="{{ url_for('auth_extra.verify_link', token=token) }}">{{ csrf_input() }}<button class="btn fm-btn-primary fm-auth-submit" type="submit">Confirm email</button></form>
+  {% else %}<h1 class="fm-auth-title">Link not valid</h1><p class="fm-auth-subtitle">This link is invalid, already used, or expired.</p>
+  <a class="btn fm-btn-outline w-100" href="{{ url_for('auth_extra.verify') }}">Enter a code instead</a>{% endif %}
+</div></div>
+{% endblock %}

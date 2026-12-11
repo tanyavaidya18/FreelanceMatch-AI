@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Workspaces — FreelanceMatch{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}?v={{ asset_v('css/workspace.css') }}">{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 960px;">
+  <div class="fm-page-head d-flex justify-content-between flex-wrap gap-2 mb-4"><h2 class="mb-0">Workspaces</h2>
+    <nav aria-label="Filter by status" class="d-flex gap-1 flex-wrap">
+      {% for key, label in (('', 'All'), ('IN_PROGRESS', 'In progress'), ('UNDER_REVIEW', 'Under review'), ('COMPLETED', 'Completed'), ('CANCELLED', 'Cancelled')) %}
+      <a class="btn btn-sm {{ 'fm-btn-primary' if status == key else 'fm-btn-outline' }}" href="{{ url_for('workspace.index', status=key) if key else url_for('workspace.index') }}">{{ label }}</a>{% endfor %}
+    </nav></div>
+  {% for c in contracts %}
+  <a class="fm-card p-3 mb-3 d-block text-decoration-none text-reset" href="{{ url_for('workspace.detail', project_id=c.project_id) }}">
+    <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ c.title }}</strong>
+      <span class="ws-status ws-{{ c.status|lower }}">{{ c.status|replace('_', ' ')|title }}</span></div>
+    <small class="text-muted">{{ 'Freelancer' if role == 'CLIENT' else ('Client' if role == 'FREELANCER' else 'With') }}: {{ c.other_name }}</small>
+    <div class="fm-progress mt-2" role="progressbar" aria-valuenow="{{ c.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><span style="width: {{ c.progress }}%"></span></div>
+    <small class="text-muted">{{ c.progress }}% complete</small>
+    {% if c.overdue_count %}<span class="badge bg-danger ms-2">{{ c.overdue_count }} overdue</span>{% endif %}
+  </a>
+  {% else %}
+  <div class="fm-empty"><h3>No workspaces yet</h3><p class="mb-0 small">A workspace is created automatically when a client accepts an application.</p></div>
+  {% endfor %}
+</div></div>
+{% endblock %}

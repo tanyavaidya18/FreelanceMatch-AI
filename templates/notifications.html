@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Notifications — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4" style="max-width: 860px;">
+  <div class="fm-page-head">
+    <div>
+      <h2>Notifications</h2>
+      <p class="text-muted mb-0">{{ unread }} unread</p>
+    </div>
+    <form method="post" action="{{ url_for('notifications.read_all') }}">
+      {{ csrf_input() }}
+      <button class="btn fm-btn-outline" type="submit" {% if not unread %}disabled{% endif %}><i class="fa-solid fa-check-double me-1" aria-hidden="true"></i>Mark all as read</button>
+    </form>
+  </div>
+
+  <nav class="mb-3 d-flex gap-2" aria-label="Filter notifications">
+    <a class="fm-chip {{ 'active' if filter == 'all' }}" href="{{ url_for('notifications.center') }}" {% if filter == 'all' %}aria-current="true"{% endif %}>All</a>
+    <a class="fm-chip {{ 'active' if filter == 'unread' }}" href="{{ url_for('notifications.center', filter='unread') }}" {% if filter == 'unread' %}aria-current="true"{% endif %}>Unread</a>
+  </nav>
+
+  {% if items %}
+  <ul class="list-unstyled fm-card p-0 mb-3">
+    {% for n in items %}
+    <li class="d-flex gap-3 align-items-start p-3 border-bottom {{ '' if n.read else 'bg-body-tertiary' }}" data-notif="{{ n.id }}">
+      <span class="mt-1" aria-hidden="true"><i class="fa-solid {{ {'message':'fa-comment','application':'fa-file-lines','hired':'fa-handshake','deadline':'fa-clock','milestone':'fa-flag-checkered','review':'fa-star','recommendation':'fa-wand-magic-sparkles','moderation':'fa-shield-halved'}.get(n.type, 'fa-bell') }}"></i></span>
+      <div class="flex-grow-1 min-w-0">
+        <div class="d-flex justify-content-between gap-2">
+          <strong>{% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}{% if not n.read %} <span class="badge bg-primary">New</span>{% endif %}</strong>
+          <small class="text-muted text-nowrap" data-time="{{ n.created_at }}">{{ n.created_at[:10] }}</small>
+        </div>
+        {% if n.body %}<div class="text-muted small">{{ n.body }}</div>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('notifications.mark_unread' if n.read else 'notifications.mark_read', notification_id=n.id) }}">
+        {{ csrf_input() }}
+        <input type="hidden" name="next_url" value="{{ request.full_path.rstrip('?') }}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Mark unread' if n.read else 'Mark read' }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% set base_url_endpoint = 'notifications.center' %}
+  {% set query_args = {'filter': filter} %}
+  {% include "_pagination.html" %}
+  {% else %}
+  <div class="fm-empty fm-card">
+    <h3>{{ "You're all caught up" if filter == 'unread' else 'No notifications yet' }}</h3>
+    <p class="mb-0">Updates about applications, messages, deadlines and reviews will show up here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

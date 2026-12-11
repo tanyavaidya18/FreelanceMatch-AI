@@ -1,0 +1,70 @@
+{# Phase 24 app shell: responsive sidebar + sticky top bar for every signed-in page.
+   Every page that already did {% include "_navbar.html" %} gets the new navigation automatically.
+   Menu items come from utils/navigation.py (role aware; missing endpoints are skipped). #}
+<a class="fm-skip-link" href="#main-content">Skip to main content</a>
+<aside class="fm-sidebar" id="fmSidebar" aria-label="Main navigation">
+  <div class="fm-sidebar-head">
+    <a class="fm-brand" href="{{ url_for('home') }}">
+      <span class="fm-brand-mark"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>FreelanceMatch
+    </a>
+  </div>
+  <nav class="fm-sidebar-scroll">
+    {% for group in nav_groups %}
+      <div class="fm-nav-group">{{ group.title }}</div>
+      {% for item in group['items'] %}
+        <a class="fm-nav-link{% if item.active %} active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>
+          <i class="fa-solid fa-{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span>
+          {% if item.badge and badge_counts.get(item.badge) %}<span class="fm-nav-badge" data-badge="{{ item.badge }}">{{ badge_counts[item.badge] }}</span>{% elif item.badge %}<span class="fm-nav-badge" data-badge="{{ item.badge }}" hidden>0</span>{% endif %}
+        </a>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  <div class="fm-sidebar-foot">
+    <div class="fm-user-chip">
+      <span class="fm-avatar" aria-hidden="true">{{ (session.get('name') or '?')[:1]|upper }}</span>
+      <div class="min-w-0">
+        <div class="fw-semibold small text-truncate">{{ session.get('name') }}</div>
+        <div class="text-muted" style="font-size:.72rem;">{{ (session.get('role') or '')|title }}</div>
+      </div>
+    </div>
+  </div>
+</aside>
+<div class="fm-sidebar-backdrop" data-fm-sidebar-close></div>
+
+<header class="fm-topbar">
+  <button type="button" class="fm-icon-btn d-lg-none" id="fmSidebarToggle" aria-label="Open navigation" aria-controls="fmSidebar"><i class="fa-solid fa-bars"></i></button>
+  {% set search_endpoint = 'freelancers.browse' if session.get('role') == 'CLIENT' else 'projects.browse' %}
+  {% if session.get('role') != 'ADMIN' %}
+  <form class="d-none d-md-flex flex-grow-1" style="max-width:420px;" role="search" method="get" action="{{ url_for(search_endpoint) }}">
+    <label class="visually-hidden" for="fmTopSearch">Search</label>
+    <input id="fmTopSearch" name="keyword" class="fm-form-control" placeholder="{{ 'Search freelancers…' if session.get('role') == 'CLIENT' else 'Search projects…' }}" maxlength="100" autocomplete="off">
+  </form>
+  {% endif %}
+  <div class="ms-auto d-flex align-items-center gap-2">
+    <button type="button" class="fm-icon-btn" id="fmThemeToggle" aria-label="Toggle light / dark theme" title="Toggle theme"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+    {% if has_endpoint and has_endpoint('notifications.center') %}
+    <div class="dropdown">
+      <button type="button" class="fm-icon-btn" id="fmBell" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <span class="fm-dot" id="fmBellCount" {% if not badge_counts.get('notifications') %}hidden{% endif %}>{{ badge_counts.get('notifications', 0) }}</span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end fm-notif-panel" id="fmNotifPanel">
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+          <strong>Notifications</strong>
+          <a class="small" href="{{ url_for('notifications.center') }}">View all</a>
+        </div>
+        <div id="fmNotifList"><div class="p-3"><div class="fm-skeleton fm-skeleton-line w-80"></div><div class="fm-skeleton fm-skeleton-line w-60"></div></div></div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="dropdown">
+      <button type="button" class="fm-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu"><i class="fa-solid fa-user" aria-hidden="true"></i></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li class="dropdown-header">{{ session.get('name') }}</li>
+        {% if has_endpoint and has_endpoint('account.settings') %}<li><a class="dropdown-item" href="{{ url_for('account.settings') }}"><i class="fa-solid fa-shield-halved me-2"></i>Privacy &amp; security</a></li>{% endif %}
+        <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Log out</a></li>
+      </ul>
+    </div>
+  </div>
+</header>
+<div id="main-content" tabindex="-1"></div>

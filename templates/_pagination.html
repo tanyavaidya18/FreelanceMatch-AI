@@ -1,0 +1,25 @@
+{# Expects `pagination` (from utils/pagination.paginate) and `base_url_endpoint`
+   plus `query_args` (dict of current filter values, without 'page'). #}
+{% if pagination.total_pages > 1 %}
+<nav class="fm-pagination" aria-label="Search results pages">
+  <a class="fm-page-btn {% if not pagination.has_prev %}disabled{% endif %}"
+     href="{{ url_for(base_url_endpoint, page=pagination.prev_page, **query_args) if pagination.has_prev else '#' }}">
+    <i class="fa-solid fa-chevron-left"></i> Previous
+  </a>
+
+  {% for p in range(1, pagination.total_pages + 1) %}
+    {% if p == pagination.page %}
+      <span class="fm-page-btn fm-page-btn--active">{{ p }}</span>
+    {% elif p == 1 or p == pagination.total_pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+      <a class="fm-page-btn" href="{{ url_for(base_url_endpoint, page=p, **query_args) }}">{{ p }}</a>
+    {% elif p == pagination.page - 2 or p == pagination.page + 2 %}
+      <span class="fm-page-ellipsis">&hellip;</span>
+    {% endif %}
+  {% endfor %}
+
+  <a class="fm-page-btn {% if not pagination.has_next %}disabled{% endif %}"
+     href="{{ url_for(base_url_endpoint, page=pagination.next_page, **query_args) if pagination.has_next else '#' }}">
+    Next <i class="fa-solid fa-chevron-right"></i>
+  </a>
+</nav>
+{% endif %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Report — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><div><h1>{{ r.target_title or r.interest or 'Skill gap report' }}</h1>
+    <p class="text-muted mb-0">Saved {{ r.created_at.strftime('%d %b %Y %H:%M') }} &middot; demand source: {{ r.demand_source }}</p></div>
+    <a class="btn fm-btn-outline" href="{{ url_for('skillgap.reports') }}">All reports</a></div>
+  <div class="fm-card p-4">
+    {% if r.match_percent is not none %}<p class="h3">{{ r.match_percent }}% match</p>{% endif %}
+    <p><strong>Matching:</strong> {% for s in r.matching %}<span class="fm-chip fm-chip--green me-1">{{ s }}</span>{% else %}none{% endfor %}</p>
+    <p><strong>Missing:</strong> {% for s in r.missing %}<span class="fm-chip fm-chip--red me-1">{{ s }}</span>{% else %}none{% endfor %}</p>
+    {% if r.readiness is not none %}<p>Job readiness at the time: {{ r.readiness }}</p>{% endif %}
+    {% if r.roadmap %}<p><strong>Roadmap to learn:</strong> {{ r.roadmap.to_learn|join(', ') }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

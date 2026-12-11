@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "portfolio_macros.html" import avatar, stars %}
+{% block title %}{{ profile.company_name or profile.name }} — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 820px;">
+  <div class="fm-stat-card mb-4">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      {{ avatar(profile.photo_file_id, profile.company_name or profile.name, 72) }}
+      <div><h2 class="mb-0">{{ profile.company_name or profile.name }}</h2>
+        <p class="text-muted mb-1">{{ profile.name }}{% if profile.industry %} · {{ profile.industry }}{% endif %}{% if profile.location %} · {{ profile.location }}{% endif %}</p>
+        <div>{{ stars(profile.rating, profile.review_count) }}</div></div>
+    </div>
+    {% if profile.bio %}<p style="white-space:pre-wrap">{{ profile.bio }}</p>{% endif %}
+    <div class="row g-3">
+      <div class="col-sm-4"><div class="fm-info-row"><span>Open projects</span><strong>{{ profile.open_projects }}</strong></div></div>
+      <div class="col-sm-4"><div class="fm-info-row"><span>Hires</span><strong>{{ profile.hires }}</strong></div></div>
+      <div class="col-sm-4"><div class="fm-info-row"><span>Completed projects</span><strong>{{ profile.completed_hires }}</strong></div></div>
+      {% if profile.company_size %}<div class="col-sm-4"><div class="fm-info-row"><span>Company size</span><strong>{{ profile.company_size }}</strong></div></div>{% endif %}
+    </div>
+    {% if profile.website %}<a class="d-block mt-3" href="{{ profile.website }}" target="_blank" rel="noopener noreferrer nofollow"><i class="fa-solid fa-globe me-1"></i>{{ profile.website }}</a>{% endif %}
+    <div class="d-flex gap-2 flex-wrap mt-3">
+      {% if has_endpoint('messaging.start') and session.get('user_id') != profile.user_id %}<a class="btn fm-btn-primary" href="{{ url_for('messaging.start', user_id=profile.user_id) }}"><i class="fa-solid fa-comments me-1"></i>Message</a>{% endif %}
+      {% include "_account_actions.html" %}
+    </div>
+  </div>
+  <div class="fm-card p-3 mb-4"><h3 class="h5">Previous projects</h3>
+    {% for p in profile.previous_projects %}<div class="border-top py-2">{{ p.title }}{% if p.category %} <small class="text-muted">· {{ p.category }}</small>{% endif %}</div>
+    {% else %}<p class="text-muted mb-0">No completed projects yet.</p>{% endfor %}</div>
+  <div class="fm-card p-3"><h3 class="h5">Reviews from freelancers</h3>{% include "review_list.html" %}</div>
+</div></div>
+{% endblock %}

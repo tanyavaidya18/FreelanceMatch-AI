@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Activity log — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container-xl py-4"><div class="fm-admin-shell">
+  {% include "_admin_nav.html" %}
+  <main class="fm-admin-main">
+    <div class="fm-dash-header"><div><h2 class="mb-1">Platform activity log</h2>
+      <p class="text-muted mb-0">Security and admin events (audit log) and product activity. Passwords, codes and tokens are never logged.</p></div>
+      <a class="btn fm-btn-outline" href="{{ url_for('admin_ai.export_csv', kind='audit') }}"><i class="fa-solid fa-download me-1"></i>Export CSV</a></div>
+    <form class="row g-2 mb-3" method="get">
+      <div class="col-auto"><label class="visually-hidden" for="a-source">Log</label><select id="a-source" name="source" class="fm-form-control">
+        <option value="audit" {% if source == 'audit' %}selected{% endif %}>Audit log</option><option value="activity" {% if source == 'activity' %}selected{% endif %}>User activity</option></select></div>
+      <div class="col-auto"><label class="visually-hidden" for="a-action">Action</label><input id="a-action" name="action" value="{{ action }}" placeholder="Action, e.g. login_failed" class="fm-form-control"></div>
+      <div class="col-auto"><label class="visually-hidden" for="a-actor">User id</label><input id="a-actor" name="actor" value="{{ actor }}" placeholder="User id" class="fm-form-control"></div>
+      <div class="col-auto"><button class="btn fm-btn-outline" type="submit">Filter</button></div></form>
+    {% if rows %}<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Time (UTC)</th><th>Action</th><th>User</th><th>Target</th><th>IP</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td>{{ r.created_at.strftime('%Y-%m-%d %H:%M:%S') if r.created_at else '' }}</td><td>{{ r.action }}</td><td>{{ r.actor_name }}</td>
+        <td>{{ r.target_type or r.entity_type or '' }} {{ r.target_id or r.entity_id or '' }}</td><td>{{ r.ip or '' }}</td></tr>{% endfor %}</tbody></table></div>
+    {% set base_url_endpoint = 'admin_ai.audit' %}{% include "_pagination.html" %}
+    {% else %}<div class="fm-empty-state"><i class="fa-solid fa-clipboard-list"></i><p>No log entries match.</p></div>{% endif %}
+  </main></div></div></div>
+{% endblock %}

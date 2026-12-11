@@ -1,0 +1,4 @@
+.ai-why summary { cursor: pointer; font-size: .9rem; color: var(--fm-indigo, #6D5AE6); }
+.ai-why summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.ai-why .fm-chart-box { height: 190px; }
+.ai-save[aria-pressed="true"] { border-color: var(--fm-indigo, #6D5AE6); color: var(--fm-indigo, #6D5AE6); }

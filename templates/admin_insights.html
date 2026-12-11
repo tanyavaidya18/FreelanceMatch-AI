@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Advanced insights — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+{% macro chart(key, title, height=260, note=None) %}
+<div class="fm-stat-card h-100">
+  <span class="fm-form-label d-block mb-2">{{ title }}</span>
+  <div class="fm-chart-box" style="height: {{ height }}px;">
+    <canvas id="chart-{{ key }}" data-chart="{{ key }}" role="img" aria-label="{{ title }}"></canvas>
+    <div class="fm-chart-empty"><i class="fa-solid fa-chart-simple"></i><span>No data yet</span></div>
+  </div>
+  {% if note %}<p class="text-muted small mt-2 mb-0">{{ note }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro kpi(label, value, icon, hint=None) %}
+<div class="col-6 col-md-4 col-xl-3"><div class="fm-kpi"><span class="fm-kpi-icon"><i class="fa-solid {{ icon }}"></i></span>
+  <div><div class="fm-kpi-value">{{ value }}</div><div class="fm-kpi-label">{{ label }}</div>{% if hint %}<div class="fm-kpi-hint">{{ hint }}</div>{% endif %}</div></div></div>
+{% endmacro %}
+{% macro pct(v) %}{% if v is none %}n/a{% else %}{{ '%.1f' | format(v * 100) }}%{% endif %}{% endmacro %}
+<div class="fm-dashboard-page"><div class="container-xl py-4"><div class="fm-admin-shell">
+  {% include "_admin_nav.html" %}
+  <main class="fm-admin-main">
+    <div class="fm-dash-header"><div><h2 class="mb-1">Advanced insights</h2>
+      <p class="text-muted mb-0">Counted from the live database. Empty states mean there is no data yet.</p></div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for k in exports %}<a class="btn fm-btn-outline btn-sm" href="{{ url_for('admin_ai.export_csv', kind=k) }}"><i class="fa-solid fa-download me-1"></i>{{ k }}.csv</a>{% endfor %}
+      </div></div>
+    {% if error %}<div class="fm-empty-state"><i class="fa-solid fa-database"></i><p>{{ error }}</p></div>{% else %}
+    {% set o = d.overview %}
+    <div class="row g-3 mt-1">
+      {{ kpi('Users', o.users_total, 'fa-users', o.suspended ~ ' suspended, ' ~ o.deleted ~ ' deleted') }}
+      {{ kpi('Freelancers', o.freelancers, 'fa-user-tie') }}
+      {{ kpi('Clients', o.clients, 'fa-building') }}
+      {{ kpi('Active projects', o.projects_active, 'fa-bolt', 'Open, in progress, under review') }}
+      {{ kpi('Completed projects', o.projects_completed, 'fa-flag-checkered') }}
+      {{ kpi('Active contracts', o.contracts_active, 'fa-file-signature') }}
+      {{ kpi('Applications', d.apps.total, 'fa-paper-plane', 'Acceptance rate ' ~ pct(d.apps.acceptance_rate)) }}
+      {{ kpi('Flags pending review', o.flags.PENDING_REVIEW, 'fa-flag') }}
+      {{ kpi('Open user reports', o.reports_by_status.get('OPEN', 0), 'fa-user-shield') }}
+    </div>
+
+    <h5 class="fm-section-h">Growth and work</h5>
+    <div class="row g-3">
+      <div class="col-lg-8">{{ chart('growth', 'New users per month', 280) }}</div>
+      <div class="col-lg-4">{{ chart('applications', 'Applications by status', 280) }}</div>
+      <div class="col-lg-4">{{ chart('projects', 'Platform projects by status', 260) }}</div>
+      <div class="col-lg-8"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">Project completion (contracts)</span>
+        {% if d.completion.total %}<ul class="list-unstyled mb-0">
+          <li>Contracts: <strong>{{ d.completion.total }}</strong> ({{ d.completion.completed }} completed, {{ d.completion.cancelled }} cancelled)</li>
+          <li>Completion rate: <strong>{{ pct(d.completion.completion_rate) }}</strong></li>
+          <li>Average days to complete: <strong>{{ d.completion.avg_days_to_complete if d.completion.avg_days_to_complete is not none else 'n/a' }}</strong></li></ul>
+        {% else %}<p class="text-muted mb-0">No contracts yet.</p>{% endif %}</div></div>
+    </div>
+
+    <h5 class="fm-section-h">Recommendations</h5>
+    <div class="row g-3"><div class="col-lg-7">{{ chart('recs', 'Stored recommendation score distribution', 280, 'Match scores are a ranking signal, not accuracy.') }}</div>
+      <div class="col-lg-5"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">Stored recommendations</span>
+        {% for k, r in d.recs.items() %}<p class="mb-2"><strong>{{ r.label }}</strong>: {{ r.total }} stored, average score {{ r.average if r.average is not none else 'n/a' }}</p>{% endfor %}</div></div></div>
+
+    <h5 class="fm-section-h">Skills demand</h5>
+    <div class="row g-3">
+      <div class="col-lg-6">{{ chart('platformSkills', 'Most requested skills: platform projects', 300) }}</div>
+      <div class="col-lg-6">{{ chart('datasetSkills', 'Most requested skills: Upwork dataset sample', 300, d.skills.dataset_note) }}</div>
+    </div>
+
+    <h5 class="fm-section-h">Budget trends</h5>
+    <p class="text-muted small">{{ d.budget.note }}</p>
+    <div class="row g-3">
+      <div class="col-lg-7">{{ chart('budgetPlatform', 'Average platform budget per month (' ~ d.budget.platform_currency ~ ')', 280) }}</div>
+      <div class="col-lg-5"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">Upwork dataset averages (USD)</span>
+        <p class="mb-1">Fixed-price: {% if d.budget.dataset.fixed.count %}<strong>${{ d.budget.dataset.fixed.average }}</strong> ({{ d.budget.dataset.fixed.count }} jobs){% else %}no data{% endif %}</p>
+        <p class="mb-0">Hourly (lower bound): {% if d.budget.dataset.hourly.count %}<strong>${{ d.budget.dataset.hourly.average }}/h</strong> ({{ d.budget.dataset.hourly.count }} jobs){% else %}no data{% endif %}</p></div></div>
+    </div>
+
+    <h5 class="fm-section-h">Chatbot usage (last {{ d.chat.days }} days)</h5>
+    <div class="row g-3">
+      <div class="col-lg-6">{{ chart('chatDay', 'Answers per day', 260) }}</div>
+      <div class="col-lg-6">{{ chart('chatIntent', 'Answers by intent', 260) }}</div>
+      <div class="col-12"><div class="fm-stat-card"><p class="mb-1">Answers: <strong>{{ d.chat.total_answers }}</strong> to {{ d.chat.users }} users. Fallback (rule-based) rate: <strong>{{ pct(d.chat.fallback_rate) }}</strong>.</p>
+        <p class="mb-0 text-muted small">Providers: {% for p, n in d.chat.providers %}{{ p }} {{ n }}{% if not loop.last %}, {% endif %}{% else %}none yet{% endfor %}</p></div></div>
+    </div>
+
+    <h5 class="fm-section-h">Model evaluation</h5>
+    <div class="row g-3">
+      {% for kind, e in d.evaluation.items() %}{% set row = e.db or e.file %}
+      <div class="col-lg-4"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">{{ kind }}</span>
+        {% if row %}<p class="text-muted small">Generated {{ row.generated_at }}</p>
+          {% for m in row.metrics %}<p class="mb-1 small">{{ m.name }}: <strong>{{ '%.3f' | format(m.value) if m.value is not none else 'n/a' }}</strong>{% if m.baseline is not none %} (baseline {{ '%.3f' | format(m.baseline) }}){% endif %}</p>{% endfor %}
+          {% if row.note %}<p class="small text-muted">{{ row.note }}</p>{% endif %}
+        {% else %}<p class="text-muted mb-0">Not run yet.</p>{% endif %}</div></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </main></div></div></div>
+{% endblock %}
+{% block extra_scripts %}
+<script type="application/json" id="fm-chart-data">{{ charts | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin_dash.js') }}?v={{ asset_v('js/admin_dash.js') }}"></script>
+{% endblock %}

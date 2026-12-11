@@ -1,0 +1,8 @@
+{# Report / Block buttons; rendered only when the account module registered such endpoints (see routes.reviews.account_actions). #}
+{% if actions and session.get('user_id') != target_id|default(profile.user_id) %}
+{% set tid = target_id|default(profile.user_id) %}
+{% for key, label in (('block', 'Block'), ('report', 'Report')) %}{% if actions.get(key) %}{% set a = actions[key] %}
+<form method="post" action="{{ url_for(a.endpoint, user_id=tid) if a.arg else url_for(a.endpoint) }}" class="d-inline">
+  {{ csrf_input() }}{% if not a.arg %}<input type="hidden" name="user_id" value="{{ tid }}">{% endif %}{% if key == 'report' %}<input type="hidden" name="reason" value="other">{% endif %}
+  <button class="btn fm-btn-outline" type="submit">{{ label }}</button></form>{% endif %}{% endfor %}
+{% endif %}

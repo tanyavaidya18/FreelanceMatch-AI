@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Flagged jobs — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container-xl py-4"><div class="fm-admin-shell">
+  {% include "_admin_nav.html" %}
+  <main class="fm-admin-main">
+    <div class="fm-dash-header"><div><h2 class="mb-1">Flagged jobs</h2>
+      <p class="text-muted mb-0">Rule-based screening queues postings for a person to review. A flag is not proof; deciding here never closes a project or bans a user.</p></div>
+      <form method="post" action="{{ url_for('admin_ai.scan_flags') }}">{{ csrf_input() }}<button class="btn fm-btn-primary" type="submit">Screen platform projects</button></form></div>
+    <p class="small">Pending {{ counts.PENDING_REVIEW }} · Confirmed suspicious {{ counts.CONFIRMED_SUSPICIOUS }} · Dismissed {{ counts.DISMISSED }}</p>
+    <form class="row g-2 mb-3" method="get" aria-label="Filter flags">
+      <div class="col-auto"><label class="visually-hidden" for="f-status">Status</label>
+        <select id="f-status" name="status" class="fm-form-control">
+          <option value="">All statuses</option>{% for s in ('PENDING_REVIEW','CONFIRMED_SUSPICIOUS','DISMISSED') %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-auto"><label class="visually-hidden" for="f-source">Source</label>
+        <select id="f-source" name="source" class="fm-form-control"><option value="">All sources</option>
+          <option value="project" {% if source == 'project' %}selected{% endif %}>Platform project</option>
+          <option value="api_job" {% if source == 'api_job' %}selected{% endif %}>Dataset job</option></select></div>
+      <div class="col-auto"><button class="btn fm-btn-outline" type="submit">Filter</button></div>
+    </form>
+    {% if items %}{% for f in items %}
+    <div class="fm-card p-3 mb-3">
+      <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ f.title or 'Untitled' }}</strong>
+        <span><span class="fm-chip">{{ f.source }}</span> <span class="fm-chip">risk {{ f.risk_score }} ({{ f.level }})</span> <span class="fm-chip">{{ f.status }}</span></span></div>
+      <ul class="small mt-2 mb-2">{% for r in f.reasons or [] %}<li>{{ r.label }}: {{ r.detail }} (+{{ r.weight }})</li>{% endfor %}</ul>
+      {% if f.review_note %}<p class="small text-muted">Note: {{ f.review_note }}</p>{% endif %}
+      <form method="post" action="{{ url_for('admin_ai.review_flag', flag_id=f._id) }}" class="row g-2 align-items-end">
+        {{ csrf_input() }}
+        <div class="col-md-6"><label class="fm-form-label" for="note-{{ f._id }}">Note (optional)</label><input id="note-{{ f._id }}" name="note" maxlength="500" class="fm-form-control"></div>
+        <div class="col-auto"><button class="btn fm-btn-primary" name="decision" value="CONFIRMED_SUSPICIOUS" type="submit">Confirm suspicious</button>
+          <button class="btn fm-btn-outline" name="decision" value="DISMISSED" type="submit">Dismiss</button></div>
+      </form>
+    </div>{% endfor %}
+    {% set base_url_endpoint = 'admin_ai.flagged' %}{% include "_pagination.html" %}
+    {% else %}<div class="fm-empty-state"><i class="fa-solid fa-flag"></i><p>No flagged jobs match.</p></div>{% endif %}
+  </main></div></div></div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Apply — {{ project.title }} — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 860px;">
+    <h2 class="mb-1">Apply to this project</h2>
+    <p class="text-muted mb-4">Write a proposal and tell the client what you would charge and how long it would take.</p>
+
+    <div class="fm-stat-card mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h5 class="mb-0">{{ project.title }}</h5>
+        <span class="fm-status-badge fm-status-badge--{{ project.status | lower }}">{{ project.status }}</span>
+      </div>
+      <p class="fm-project-meta mb-2">
+        <span><i class="fa-solid fa-sack-dollar me-1"></i>Client budget: {{ project.budget if project.budget is not none else "N/A" }} ({{ project.budget_type or "N/A" }})</span>
+        <span><i class="fa-solid fa-layer-group me-1"></i>{{ project.experience_level or "Any" }}</span>
+        {% if project.deadline %}<span><i class="fa-solid fa-calendar me-1"></i>Due {{ project.deadline }}</span>{% endif %}
+      </p>
+      <p class="text-muted small mb-2">{{ project.description[:300] }}{% if project.description|length > 300 %}...{% endif %}</p>
+      <div class="d-flex flex-wrap gap-1">
+        {% for skill in project.required_skills %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+      </div>
+      <a href="{{ url_for('projects.view', project_id=project._id) }}" class="small d-inline-block mt-2">View full project details</a>
+    </div>
+
+    {% set hourly = project.budget_type == 'HOURLY' %}
+    <form method="POST" class="fm-stat-card" novalidate>
+  {{ csrf_input() }}
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="fm-form-label" for="proposal">Your proposal</label>
+          <textarea id="proposal" name="proposal" rows="8" class="fm-form-control" required minlength="30" maxlength="5000"
+                    placeholder="Introduce yourself, explain how you would approach this project, and why you are a good fit...">{{ form.get('proposal', '') }}</textarea>
+          <div class="form-text">30 – 5000 characters.</div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="fm-form-label" for="proposed_rate">{{ 'Your hourly rate (USD per hour)' if hourly else 'Your total price (USD)' }}</label>
+          <input type="number" step="0.01" min="0.01" id="proposed_rate" name="proposed_rate" class="fm-form-control" required
+                 value="{{ form.get('proposed_rate', '') }}" placeholder="{{ 'e.g. 25' if hourly else 'e.g. 800' }}">
+          <div class="form-text">{{ 'This project is paid hourly.' if hourly else 'This project is paid as a fixed price.' }}</div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="fm-form-label" for="duration_value">Estimated completion time</label>
+          <div class="d-flex gap-2">
+            <input type="number" step="1" min="1" id="duration_value" name="duration_value" class="fm-form-control" required
+                   value="{{ form.get('duration_value', '') }}" placeholder="e.g. 3">
+            <select name="duration_unit" class="fm-form-control" aria-label="Duration unit" style="max-width: 140px;">
+              {% for value, label in [('DAYS', 'Days'), ('WEEKS', 'Weeks'), ('MONTHS', 'Months')] %}
+              <option value="{{ value }}" {% if form.get('duration_unit', 'WEEKS') == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn fm-btn-primary"><i class="fa-solid fa-paper-plane me-2"></i>Submit application</button>
+        <a href="{{ url_for('projects.view', project_id=project._id) }}" class="btn fm-btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

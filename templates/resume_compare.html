@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Compare Resume with a Job — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><div><h1>Compare your resume with a job</h1><p class="text-muted mb-0">Pick a platform project, a dataset job id, or paste a job description.</p></div></div>
+  {% set active = 'compare' %}{% include "_resume_nav.html" %}
+  <form method="post" class="fm-card p-4 mb-4">
+    {{ csrf_input() }}
+    <div class="mb-3"><label class="form-label" for="source">Job source</label>
+      <select class="form-select" id="source" name="source" style="max-width:320px">
+        <option value="project" {{ 'selected' if source == 'project' }}>Platform project</option>
+        <option value="job" {{ 'selected' if source == 'job' }}>Dataset job (by id)</option>
+        <option value="text" {{ 'selected' if source == 'text' }}>Pasted description</option></select></div>
+    <div class="mb-3"><label class="form-label" for="project_id">Platform project</label>
+      <select class="form-select" id="project_id" name="project_id"><option value="">-- choose --</option>
+        {% for p in projects %}<option value="{{ p._id }}" {{ 'selected' if ref == p._id|string }}>{{ p.title }}</option>{% endfor %}</select></div>
+    <div class="mb-3"><label class="form-label" for="job_id">Dataset job id</label>
+      <input class="form-control" id="job_id" name="job_id" maxlength="24" value="{{ ref if source == 'job' else '' }}"></div>
+    <div class="mb-3"><label class="form-label" for="text">Or paste a job description</label>
+      <textarea class="form-control" id="text" name="text" rows="6" maxlength="8000">{{ pasted }}</textarea></div>
+    <button class="btn fm-btn" type="submit"><i class="fa-solid fa-scale-balanced me-2"></i>Compare</button>
+  </form>
+  {% if result %}
+  <div class="fm-card p-4">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <div class="fm-score-ring fm-score-ring--lg" data-pct="{{ result.percent }}"><span>{{ result.percent|round|int }}%</span></div>
+      <div><h2 class="h5 mb-1">{{ result.title }}</h2><p class="small text-muted mb-0">{{ result.formula }}</p></div></div>
+    <ul>{% for e in result.explanation %}<li>{{ e }}</li>{% endfor %}</ul>
+    <div class="mb-2">{% for s in result.skills.matching %}<span class="fm-chip fm-chip--green me-1">{{ s }}</span>{% endfor %}
+      {% for s in result.skills.missing %}<span class="fm-chip fm-chip--red me-1">{{ s }}</span>{% endfor %}</div>
+  </div>
+  {% elif searched %}<div class="fm-empty"><p>No result.</p></div>{% endif %}
+</div>
+{% endblock %}

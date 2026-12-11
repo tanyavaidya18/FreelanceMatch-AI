@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit task — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 640px;">
+  <h2 class="mb-4">Edit task</h2>
+  <form method="post" class="fm-stat-card" novalidate>{{ csrf_input() }}
+    <label class="fm-form-label" for="t_title">Title</label><input id="t_title" name="title" maxlength="120" required class="fm-form-control mb-3" value="{{ t.title }}">
+    <label class="fm-form-label" for="t_desc">Description</label><textarea id="t_desc" name="description" rows="3" maxlength="1000" class="fm-form-control mb-3">{{ t.description or '' }}</textarea>
+    <div class="row g-3"><div class="col-md-6"><label class="fm-form-label" for="t_assignee">Assignee</label>
+      <select id="t_assignee" name="assignee" class="fm-form-control"><option value="">Unassigned</option>
+        <option value="client" {% if t.assignee_id == contract.client_id or t.assignee == 'client' %}selected{% endif %}>Client</option>
+        <option value="freelancer" {% if t.assignee_id == contract.freelancer_id or t.assignee == 'freelancer' %}selected{% endif %}>Freelancer</option></select></div>
+      <div class="col-md-6"><label class="fm-form-label" for="t_deadline">Deadline</label><input id="t_deadline" name="deadline" type="date" class="fm-form-control" value="{{ t.deadline or '' }}"></div></div>
+    <div class="d-flex gap-2 mt-3"><button class="btn fm-btn-primary" type="submit">Save</button><a class="btn fm-btn-outline" href="{{ url_for('workspace.detail', project_id=contract.project_id) }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

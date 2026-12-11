@@ -1,0 +1,21 @@
+{# Mode switch + honest status. Expects: result, mode, mode_endpoint, endpoint_args (dict), status #}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mt-3" aria-label="Recommendation method">
+  {% for k, v in endpoint_args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div><label class="form-label small mb-1" for="aiMode">Method</label>
+    <select class="form-select form-select-sm" id="aiMode" name="mode" onchange="this.form.submit()">
+      <option value="hybrid" {{ 'selected' if mode == 'hybrid' }}>Hybrid (recommended)</option>
+      <option value="semantic" {{ 'selected' if mode == 'semantic' }}>Semantic (embeddings)</option>
+      <option value="tfidf" {{ 'selected' if mode == 'tfidf' }}>TF-IDF (baseline)</option>
+    </select></div>
+  <noscript><button class="btn btn-sm fm-btn-outline" type="submit">Apply</button></noscript>
+</form>
+{% if result %}
+<div class="fm-rec-note mt-3" role="status">
+  <i class="fa-solid fa-circle-info me-2"></i>
+  Requested: <strong>{{ result.mode_requested }}</strong>; used: <strong>{{ (result.mode_used or 'none') | replace('_', ' ') }}</strong>
+  {% if result.backend %}(embedding backend: <strong>{{ result.backend }}</strong>){% endif %}.
+  {% if result.personalisation_used %}Personalised from your saved and applied projects.{% endif %}
+  Scores are transparent weighted guides, not verdicts; the offline evaluation is a proxy (see docs/PHASE_16.md).
+</div>
+{% for w in result.warnings %}<div class="fm-rec-note fm-rec-note--warn mt-2" role="alert"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ w }}</div>{% endfor %}
+{% endif %}

@@ -1,0 +1,40 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+
+# Python / tooling
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
+*.log
+.DS_Store
+
+# Phase 8: trained TF-IDF model artifacts are rebuilt locally (python ml/train_model.py).
+# See README "Render deployment" if you want to ship a trained model with the app.
+ml/artifacts/*
+!ml/artifacts/.gitkeep
+
+# Phase 13/14: generated reports (aggregate numbers only, but they are outputs, not source)
+reports/*
+!reports/.gitkeep
+
+# Deliverable archives
+*.zip
+
+# keep the capstone evaluation / test reports in version control
+!reports/tfidf_offline_evaluation.md
+!reports/tfidf_offline_evaluation.json
+!reports/test_results.md
+!reports/semantic_evaluation.md
+!reports/semantic_evaluation.json
+!reports/budget_model_evaluation.md
+!reports/budget_model_evaluation.json
+
+# user uploads
+instance/
+dataset/upwork-jobs.csv

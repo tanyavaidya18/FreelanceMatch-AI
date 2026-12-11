@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}AI Recommendations — FreelanceMatch{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ai_recs.css') }}">{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4" id="aiRecs" data-csrf="{{ csrf_token() }}" data-save-url="{{ url_for('recommend.api_save') }}">
+  <div class="fm-page-head"><div><h1><i class="fa-solid fa-wand-magic-sparkles me-2"></i>AI Recommendations</h1>
+    <p class="text-muted mb-0">Semantic and hybrid matching for your profile, with an explanation for every result.</p></div>
+    <a href="{{ url_for('freelancer.profile') }}" class="btn fm-btn-outline">Edit my profile</a></div>
+
+  <ul class="fm-rec-tabs mt-3">
+    <li><a class="{{ 'active' if source == 'projects' }}" href="{{ url_for('recommend.index', source='projects', mode=mode) }}" {{ 'aria-current=page' if source == 'projects' }}>Platform projects</a></li>
+    <li><a class="{{ 'active' if source == 'jobs' }}" href="{{ url_for('recommend.index', source='jobs', mode=mode) }}" {{ 'aria-current=page' if source == 'jobs' }}>Dataset jobs (Upwork, USD)</a></li>
+  </ul>
+  {% with endpoint_args={'source': source} %}{% include "_ai_recs_status.html" %}{% endwith %}
+
+  {% if result.cold_start %}
+    <div class="fm-empty mt-3"><p class="mb-1"><strong>Your profile is empty.</strong></p>
+      <p class="text-muted mb-0">The list below is popular or recent items, not matches. Add skills and a short bio to get personalised results.</p></div>
+  {% endif %}
+  {% if items %}
+    <p class="text-muted small mt-3">{{ result.recommendations | length }} recommendation{{ '' if result.recommendations | length == 1 else 's' }}
+      from {{ result.total_candidates }} candidate{{ '' if result.total_candidates == 1 else 's' }} &middot; {{ result.elapsed_ms }} ms{{ ' (cached)' if result.cached }}</p>
+    <div class="mt-3">{% for it in items %}{% with idx=loop.index, role='freelancer' %}{% include "ai_recs_card.html" %}{% endwith %}{% endfor %}</div>
+    {% set base_url_endpoint = 'recommend.index' %}{% set query_args = {'source': source, 'mode': mode} %}
+    {% include "_pagination.html" %}
+  {% else %}
+    <div class="fm-empty mt-4"><i class="fa-solid fa-inbox"></i><h2 class="h5">No recommendations yet</h2>
+      <p class="text-muted">Nothing relevant was found for the {{ 'dataset jobs' if source == 'jobs' else 'open projects' }}. Add more skills to your profile or try another method.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/ai_recs.js') }}?v={{ asset_v('js/ai_recs.js') }}"></script>
+{% endblock %}

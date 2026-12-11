@@ -1,0 +1,10 @@
+{% from "portfolio_macros.html" import stars %}
+{% for r in reviews %}
+<div class="border-bottom py-3">
+  <div class="d-flex justify-content-between flex-wrap"><strong>{{ r.reviewer_name }}</strong>{{ stars(r.rating) }}</div>
+  <small class="text-muted">{{ r.project_title }} · {{ r.created_at.strftime('%d %b %Y') }}</small>
+  {% if r.comment %}<p class="mb-0 mt-1" style="white-space:pre-wrap">{{ r.comment }}</p>{% endif %}
+</div>
+{% else %}
+<div class="fm-empty"><h3>No reviews yet</h3><p class="small mb-0">Reviews appear after a project is completed.</p></div>
+{% endfor %}

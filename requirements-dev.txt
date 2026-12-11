@@ -1,0 +1,4 @@
+# Test/development extras (NOT installed on Render)
+-r requirements.txt
+mongomock>=4.1
+pytest>=8

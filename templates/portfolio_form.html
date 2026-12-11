@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit portfolio item — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 720px;">
+  <h2 class="mb-4">Edit portfolio item</h2>
+  <form method="post" enctype="multipart/form-data" class="fm-stat-card" novalidate>
+    {{ csrf_input() }}
+    <div class="row g-3">
+      <div class="col-12"><label class="fm-form-label" for="e_title">Title</label><input id="e_title" name="title" maxlength="120" required class="fm-form-control" value="{{ item.title }}"></div>
+      <div class="col-12"><label class="fm-form-label" for="e_url">Project link (https)</label><input id="e_url" name="project_url" type="url" class="fm-form-control" value="{{ item.project_url or '' }}"></div>
+      <div class="col-12"><label class="fm-form-label" for="e_desc">Description</label><textarea id="e_desc" name="description" rows="4" maxlength="1500" class="fm-form-control">{{ item.description or '' }}</textarea></div>
+      <div class="col-12"><label class="fm-form-label" for="e_skills">Skills used</label><input id="e_skills" name="skills" class="fm-form-control" value="{{ item.skills|join(', ') if item.skills is not string else item.skills }}"></div>
+      {% if item.image_file_ids %}<div class="col-12"><span class="fm-form-label d-block">Current images (tick to remove)</span>
+        {% for fid in item.image_file_ids %}<label class="d-inline-block me-3 text-center"><img src="/files/{{ fid }}" alt="Image {{ loop.index }}" style="height:70px"><br><input type="checkbox" name="remove_image" value="{{ fid }}"> remove</label>{% endfor %}</div>{% endif %}
+      <div class="col-12"><label class="fm-form-label" for="e_images">Add images (max {{ max_images }} in total)</label><input id="e_images" name="images" type="file" multiple accept=".png,.jpg,.jpeg,.webp" class="fm-form-control"></div>
+    </div>
+    <div class="d-flex gap-2 mt-3"><button class="btn fm-btn-primary" type="submit">Save</button><a class="btn fm-btn-outline" href="{{ url_for('portfolio.manage') }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

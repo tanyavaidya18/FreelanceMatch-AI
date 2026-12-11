@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Writing Assistant — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4" id="asstRoot" data-first="{{ first }}" data-role="{{ role }}">
+  <div class="fm-page-head"><div><h1><i class="fa-solid fa-pen-nib me-2"></i>Writing Assistant</h1>
+    <p class="text-muted mb-0">Drafts for you to review and edit. Nothing is ever submitted automatically.</p></div>
+    <span class="fm-chip" id="asstMode">{% if status.provider != 'none' %}AI provider: {{ status.label }}{% else %}Template mode (no AI provider configured){% endif %}</span></div>
+
+  <ul class="nav nav-pills flex-wrap gap-1 mb-3" role="tablist" aria-label="Writing tools">
+    {% for k, label in kinds %}<li class="nav-item" role="presentation"><button type="button" class="nav-link {{ 'active' if k == first }}" role="tab"
+      data-kind="{{ k }}" aria-selected="{{ 'true' if k == first else 'false' }}">{{ label }}</button></li>{% endfor %}
+  </ul>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <form id="asstForm" class="fm-card p-3" novalidate>
+        <div data-group="target" hidden>
+          <label class="form-label" for="f_target_type">Write for</label>
+          <select class="form-select mb-2" id="f_target_type" name="target_type">
+            <option value="project">A platform project</option><option value="job">A dataset job (id)</option><option value="paste">A pasted description</option></select>
+          <div data-sub="project"><label class="form-label" for="f_project_id">Project</label>
+            <select class="form-select mb-2" id="f_project_id" name="project_id"><option value="">-- choose --</option>
+              {% for p in projects %}<option value="{{ p._id }}">{{ p.title }}</option>{% endfor %}</select></div>
+          <div data-sub="job" hidden><label class="form-label" for="f_job_id">Dataset job id</label>
+            <input class="form-control mb-2" id="f_job_id" name="job_id" maxlength="24"></div>
+          <div data-sub="paste" hidden><label class="form-label" for="f_pasted">Job description</label>
+            <textarea class="form-control mb-2" id="f_pasted" name="pasted" rows="5" maxlength="4000"></textarea></div>
+        </div>
+        <div data-group="current_bio" hidden><label class="form-label" for="f_current_bio">Current bio (optional, defaults to your profile)</label>
+          <textarea class="form-control mb-2" id="f_current_bio" name="current_bio" rows="4" maxlength="1500"></textarea></div>
+        <div data-group="draft" hidden><label class="form-label" for="f_draft">Paste your draft</label>
+          <textarea class="form-control mb-2" id="f_draft" name="draft" rows="8" maxlength="5000"></textarea></div>
+        <div data-group="title" hidden><label class="form-label" for="f_title">Title</label>
+          <input class="form-control mb-2" id="f_title" name="title" maxlength="120"></div>
+        <div data-group="details" hidden><label class="form-label" for="f_details">Details</label>
+          <textarea class="form-control mb-2" id="f_details" name="details" rows="4" maxlength="1500"></textarea></div>
+        <div data-group="skills" hidden><label class="form-label" for="f_skills">Skills (comma separated)</label>
+          <input class="form-control mb-2" id="f_skills" name="skills" maxlength="300"></div>
+        <div data-group="category" hidden><label class="form-label" for="f_category">Category</label>
+          <input class="form-control mb-2" id="f_category" name="category" maxlength="60"></div>
+        <div data-group="budget" hidden><label class="form-label" for="f_budget">Budget (optional)</label>
+          <input class="form-control mb-2" id="f_budget" name="budget" maxlength="40"></div>
+        <div data-group="tone" hidden><label class="form-label" for="f_tone">Tone</label>
+          <select class="form-select mb-2" id="f_tone" name="tone">{% for t in tones %}<option value="{{ t }}">{{ t|capitalize }}</option>{% endfor %}</select></div>
+        <button class="btn fm-btn mt-2" type="submit" id="asstGo"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Generate</button>
+      </form>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="fm-card p-3" id="asstOut" hidden>
+        <div class="d-flex justify-content-between align-items-center mb-2"><strong id="asstTitle"></strong><span class="fm-chip" id="asstOrigin"></span></div>
+        <div class="alert alert-warning py-2 small" id="asstWarn" hidden role="alert"></div>
+        <label class="visually-hidden" for="asstText">Generated text (editable)</label>
+        <textarea class="form-control mb-2" id="asstText" rows="14"></textarea>
+        <ul class="small mb-2" id="asstTips"></ul>
+        <div class="small text-muted mb-2" id="asstNote"></div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn fm-btn-outline" id="asstRegen"><i class="fa-solid fa-rotate me-1"></i>Regenerate</button>
+          <button type="button" class="btn fm-btn-outline" data-copy-target="#asstText"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+          <button type="button" class="btn fm-btn-outline" id="asstSave"><i class="fa-regular fa-floppy-disk me-1"></i>Save</button>
+          <button type="button" class="btn fm-btn" id="asstUse" hidden>Use in application form</button>
+        </div>
+      </div>
+      <div class="fm-empty" id="asstEmpty"><p class="mb-0">Choose a tool, fill the fields and press Generate.</p></div>
+
+      <h2 class="h5 mt-4">Saved drafts</h2>
+      <div id="asstSaved"></div>
+      <script type="application/json" id="asstSavedData">{{ saved|tojson }}</script>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/assistant.js') }}?v={{ asset_v('js/assistant.js') }}"></script>{% endblock %}

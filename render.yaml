@@ -1,0 +1,43 @@
+# Render Blueprint for FreelanceMatch.
+# Put this file in the ROOT of the repository you connect to Render. If the repository root is the
+# folder ABOVE freelance-match/, add   rootDir: freelance-match   under the service.
+services:
+  - type: web
+    name: freelancematch
+    runtime: python
+    plan: free                      # see README "Memory" note - TF-IDF + pandas may need a bigger plan
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py wsgi:app
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true         # Render creates a random value; it is never stored in the repo
+      - key: MONGO_URI
+        sync: false                 # paste your MongoDB Atlas connection string in the Render dashboard
+      - key: MONGO_DB_NAME
+        value: freelance_match
+      - key: GUNICORN_THREADS
+        value: "16"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

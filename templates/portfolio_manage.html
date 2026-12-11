@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "portfolio_macros.html" import portfolio_grid %}
+{% block title %}My Portfolio — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 900px;">
+  <div class="fm-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><h2 class="mb-1">My Portfolio</h2><p class="text-muted mb-0">{{ items|length }} of {{ max_items }} items. Images are shown on your public profile.</p></div>
+    <a class="btn fm-btn-outline" href="{{ url_for('freelancer.profile') }}">Back to profile</a>
+  </div>
+  {% call(it) portfolio_grid(items) %}
+    <div class="d-flex gap-2 mt-3">
+      <a class="btn btn-sm fm-btn-outline" href="{{ url_for('portfolio.edit', item_id=it._id) }}">Edit</a>
+      <form method="post" action="{{ url_for('portfolio.delete', item_id=it._id) }}" onsubmit="return confirm('Delete this portfolio item?');">{{ csrf_input() }}<button class="btn btn-sm fm-btn-danger" type="submit">Delete</button></form>
+    </div>
+  {% endcall %}
+  <form method="post" action="{{ url_for('portfolio.add') }}" enctype="multipart/form-data" class="fm-stat-card mt-4" novalidate>
+    {{ csrf_input() }}
+    <h3 class="h5 mb-3">Add an item</h3>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="fm-form-label" for="p_title">Title</label><input id="p_title" name="title" maxlength="120" required class="fm-form-control" value="{{ form.get('title', '') }}"></div>
+      <div class="col-md-6"><label class="fm-form-label" for="p_url">Project link (https)</label><input id="p_url" name="project_url" type="url" class="fm-form-control" value="{{ form.get('project_url', '') }}" placeholder="https://"></div>
+      <div class="col-12"><label class="fm-form-label" for="p_desc">Description</label><textarea id="p_desc" name="description" rows="3" maxlength="1500" class="fm-form-control">{{ form.get('description', '') }}</textarea></div>
+      <div class="col-md-6"><label class="fm-form-label" for="p_skills">Skills used</label><input id="p_skills" name="skills" class="fm-form-control" value="{{ form.get('skills', '') }}" placeholder="Python, Flask"></div>
+      <div class="col-md-6"><label class="fm-form-label" for="p_images">Images (up to {{ max_images }}; PNG, JPG or WEBP)</label><input id="p_images" name="images" type="file" multiple accept=".png,.jpg,.jpeg,.webp" class="fm-form-control"></div>
+    </div>
+    <button class="btn fm-btn-primary mt-3" type="submit">Add to portfolio</button>
+  </form>
+</div></div>
+{% endblock %}

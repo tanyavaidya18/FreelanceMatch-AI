@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit milestone — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 640px;">
+  <h2 class="mb-4">Edit milestone</h2>
+  <form method="post" class="fm-stat-card" novalidate>{{ csrf_input() }}
+    <label class="fm-form-label" for="m_title">Title</label><input id="m_title" name="title" maxlength="120" required class="fm-form-control mb-3" value="{{ m.title }}">
+    <label class="fm-form-label" for="m_desc">Description</label><textarea id="m_desc" name="description" rows="3" maxlength="1000" class="fm-form-control mb-3">{{ m.description or '' }}</textarea>
+    <div class="row g-3"><div class="col-md-4"><label class="fm-form-label" for="m_amount">Amount ({{ contract.currency }})</label><input id="m_amount" name="amount" type="number" step="0.01" min="0" class="fm-form-control" value="{{ m.amount if m.amount is not none else '' }}"></div>
+      <div class="col-md-4"><label class="fm-form-label" for="m_due">Due date</label><input id="m_due" name="due_date" type="date" class="fm-form-control" value="{{ m.due_date or '' }}"></div>
+      <div class="col-md-4"><label class="fm-form-label" for="m_order">Order</label><input id="m_order" name="order" type="number" min="1" max="999" class="fm-form-control" value="{{ m.order }}"></div></div>
+    <div class="d-flex gap-2 mt-3"><button class="btn fm-btn-primary" type="submit">Save</button><a class="btn fm-btn-outline" href="{{ url_for('workspace.detail', project_id=contract.project_id) }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome back — FreelanceMatch{% endblock %}
+
+{% block content %}
+<div class="fm-auth-page">
+  <div class="fm-auth-card">
+    <a href="/" class="fm-auth-brand">
+      <span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span>
+      FreelanceMatch
+    </a>
+
+    <h1 class="fm-auth-title">Welcome back</h1>
+    <p class="fm-auth-subtitle">Log in to continue to your dashboard.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+  {{ csrf_input() }}
+      <div class="mb-3">
+        <label class="fm-form-label" for="email">Email</label>
+        <input type="email" id="email" name="email" class="fm-form-control" value="{{ form_email or '' }}" required autocomplete="email">
+      </div>
+      <div class="mb-4">
+        <label class="fm-form-label" for="password">Password</label>
+        <div class="fm-password-wrap">
+          <input type="password" id="password" name="password" class="fm-form-control" required autocomplete="current-password">
+          <button type="button" class="fm-password-toggle" data-toggle-target="password" aria-label="Show or hide password"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </div>
+      <button type="submit" class="btn fm-btn-primary fm-auth-submit">Login</button>
+    </form>
+
+    <p class="fm-auth-footer-note mb-2"><a href="{{ url_for('auth_extra.forgot') }}">Forgot your password?</a></p>
+    {% if config.get('GOOGLE_CLIENT_ID') and config.get('GOOGLE_CLIENT_SECRET') %}<a class="btn fm-btn-outline w-100 mb-3" href="{{ url_for('auth_extra.google') }}"><i class="fa-brands fa-google me-2"></i>Continue with Google</a>{% endif %}
+    <p class="fm-auth-footer-note">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

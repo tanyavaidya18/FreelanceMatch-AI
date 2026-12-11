@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Budget Estimator — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4" style="max-width: 980px;">
+  <div class="fm-page-head"><div><h1><i class="fa-solid fa-scale-balanced me-2"></i>Budget Estimator</h1>
+    <p class="text-muted mb-0">An indicative market range learned from past Upwork-style postings. A reference, not a quote.</p></div></div>
+
+  {% if not (trained.fixed and trained.hourly) %}
+  <div class="alert alert-warning" role="status">The trained model is not available on this server{% if trained.fixed or trained.hourly %} for every pricing type{% endif %}. Estimates will show a <strong>baseline statistic</strong> instead of a prediction.</div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <form id="budgetForm" class="fm-card p-4" novalidate>
+        <div class="mb-3"><label class="form-label" for="b_title">Title</label>
+          <input class="form-control" id="b_title" maxlength="200" required placeholder="e.g. Build a Flask REST API"></div>
+        <div class="mb-3"><label class="form-label" for="b_desc">Description</label>
+          <textarea class="form-control" id="b_desc" rows="6" maxlength="6000" placeholder="What needs to be done?"></textarea></div>
+        <div class="mb-3"><label class="form-label" for="b_skills">Skills (comma separated)</label>
+          <input class="form-control" id="b_skills" maxlength="500" placeholder="Python, Flask, MongoDB"></div>
+        <div class="row g-3">
+          <div class="col-6"><label class="form-label" for="b_type">Pricing</label>
+            <select class="form-select" id="b_type"><option value="FIXED">Fixed price</option><option value="HOURLY">Hourly rate</option></select></div>
+          <div class="col-6"><label class="form-label" for="b_category">Category (optional)</label>
+            <input class="form-control" id="b_category" maxlength="80" placeholder="Web Development"></div>
+          <div class="col-12"><label class="form-label" for="b_country">Client country (optional)</label>
+            <input class="form-control" id="b_country" maxlength="80" placeholder="United States"></div>
+        </div>
+        <button class="btn fm-btn mt-3" id="b_submit" type="submit"><i class="fa-solid fa-calculator me-2"></i>Estimate</button>
+      </form>
+    </div>
+    <div class="col-lg-6">
+      <div class="fm-card p-4" id="b_result" aria-live="polite">
+        <div class="fm-empty" id="b_empty"><p class="mb-0 text-muted">Fill in the form to see an estimated range.</p></div>
+        <div id="b_out" hidden>
+          <div class="text-muted small" id="b_model"></div>
+          <div class="display-6 my-2" id="b_mid"></div>
+          <div id="b_range" class="mb-1"></div>
+          <div id="b_conv" class="text-muted mb-3"></div>
+          <div class="progress mb-3" style="height:10px" aria-hidden="true"><div class="progress-bar" id="b_bar" style="margin-left:0;width:100%"></div></div>
+          <p class="small" id="b_note"></p>
+          <h2 class="h6">Limitations</h2><ul class="small" id="b_lims"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fm-card p-4 mt-4">
+    <h2 class="h5">How good is it?</h2>
+    {% if report %}
+      {% for kind in ('fixed','hourly') %}{% set k = (report.kinds or {}).get(kind) %}{% if k %}
+      <p class="mb-1"><strong>{{ kind|capitalize }} ({{ k.unit }})</strong>: model {{ k.selected_model }}, test MAE {{ k.final_test.mae_usd }} vs baseline {{ k.baseline_median.test.mae_usd }}; R² (log) {{ k.final_test.r2_log }}, R² (USD) {{ k.final_test.r2_usd }}.</p>
+      {% endif %}{% endfor %}
+    {% else %}<p class="text-muted mb-0">No evaluation report has been saved to the database yet. See reports/budget_model_evaluation.md.</p>{% endif %}
+    <p class="small text-muted mt-2 mb-0">Amounts come from USD postings. Converted figures use an approximate configured rate ({{ default_currency }}), not a live exchange rate. Fixed and hourly prices are modelled separately.</p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/budget.js') }}" defer></script>{% endblock %}

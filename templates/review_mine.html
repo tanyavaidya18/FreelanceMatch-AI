@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "portfolio_macros.html" import stars %}
+{% block title %}Reviews — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-5" style="max-width: 900px;">
+  <div class="fm-page-head mb-4"><h2 class="mb-1">Reviews</h2>
+    <div>{{ stars(summary.average, summary.count) }}</div></div>
+  <section class="fm-card p-3 mb-4" aria-labelledby="pendingH">
+    <h3 class="h5" id="pendingH">Waiting for your review</h3>
+    {% for c in pending %}
+    <div class="d-flex justify-content-between align-items-center border-top py-2"><span>{{ c.title }} <small class="text-muted">with {{ c.other_name }}</small></span>
+      <a class="btn btn-sm fm-btn-primary" href="{{ url_for('reviews.new', project_id=c.project_id) }}">Write review</a></div>
+    {% else %}<p class="text-muted mb-0">Nothing pending. Completed projects you have not reviewed yet appear here.</p>{% endfor %}
+  </section>
+  <section class="fm-card p-3 mb-4" aria-labelledby="recvH"><h3 class="h5" id="recvH">Received ({{ received|length }})</h3>
+    {% with reviews=received %}{% include "review_list.html" %}{% endwith %}</section>
+  <section class="fm-card p-3" aria-labelledby="givenH"><h3 class="h5" id="givenH">Given ({{ given|length }})</h3>
+    {% for r in given %}<div class="border-top py-2"><strong>{{ r.reviewee_name }}</strong> {{ stars(r.rating) }}<br><small class="text-muted">{{ r.project_title }} · {{ r.created_at.strftime('%d %b %Y') }}</small>
+      {% if r.comment %}<p class="mb-0" style="white-space:pre-wrap">{{ r.comment }}</p>{% endif %}</div>
+    {% else %}<p class="text-muted mb-0">You have not written any reviews yet. Reviews cannot be edited once submitted.</p>{% endfor %}
+  </section>
+</div></div>
+{% endblock %}

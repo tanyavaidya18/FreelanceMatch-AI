@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container-xl py-4">
+    <div class="fm-admin-shell">
+      {% include "_admin_nav.html" %}
+
+      <main class="fm-admin-main">
+        <div class="fm-dash-header">
+          <div>
+            <h2 class="mb-1">Welcome, {{ name }}</h2>
+            <p class="text-muted mb-0">A live overview of the platform. Every figure is counted from the database.</p>
+          </div>
+          <a href="{{ url_for('admin.analytics_page') }}" class="btn fm-btn-primary"><i class="fa-solid fa-chart-column me-2"></i>Full analytics</a>
+          {% if has_endpoint and has_endpoint('admin_ai.insights') %}<a href="{{ url_for('admin_ai.insights') }}" class="btn fm-btn-outline ms-2"><i class="fa-solid fa-chart-line me-2"></i>Advanced insights</a>{% endif %}
+        </div>
+
+        {% if error %}
+          <div class="fm-empty-state"><i class="fa-solid fa-database"></i><p>{{ error }}</p></div>
+        {% else %}
+        <div class="row g-3 mt-1">
+          {% macro kpi(label, value, icon, hint=None) %}
+          <div class="col-6 col-md-4 col-xl-3">
+            <div class="fm-kpi">
+              <span class="fm-kpi-icon"><i class="fa-solid {{ icon }}"></i></span>
+              <div>
+                <div class="fm-kpi-value">{{ value }}</div>
+                <div class="fm-kpi-label">{{ label }}</div>
+                {% if hint %}<div class="fm-kpi-hint">{{ hint }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endmacro %}
+          {{ kpi('Registered users', stats.users_total, 'fa-users') }}
+          {{ kpi('Freelancers', stats.freelancers, 'fa-user-tie') }}
+          {{ kpi('Clients', stats.clients, 'fa-building') }}
+          {{ kpi('Projects', stats.projects_total, 'fa-briefcase') }}
+          {{ kpi('Active projects', stats.projects_active, 'fa-bolt', 'Open + in progress') }}
+          {{ kpi('Completed projects', 'Not tracked', 'fa-flag-checkered', 'No “completed” status exists yet') }}
+          {{ kpi('Applications', stats.applications_total, 'fa-paper-plane') }}
+          {{ kpi('Pending', stats.applications_by_status.PENDING, 'fa-hourglass-half') }}
+          {{ kpi('Accepted', stats.applications_by_status.ACCEPTED, 'fa-circle-check') }}
+          {{ kpi('Rejected', stats.applications_by_status.REJECTED, 'fa-circle-xmark') }}
+          {{ kpi('Client → Freelancer recs stored', stats.recommendations_stored.client_to_freelancer, 'fa-wand-magic-sparkles') }}
+          {{ kpi('Freelancer → Project recs stored', stats.recommendations_stored.freelancer_to_project, 'fa-wand-magic-sparkles') }}
+        </div>
+
+        <div class="fm-stat-card mt-4">
+          <span class="fm-form-label d-block mb-3">Recent platform activity</span>
+          {% if recent %}
+          <ul class="fm-activity">
+            {% for event in recent %}
+            <li>
+              <span class="fm-activity-icon"><i class="fa-solid {{ event.icon }}"></i></span>
+              <div>
+                <div>{{ event.text }}</div>
+                <small class="text-muted">{{ event.kind }} · {{ event.when.strftime('%d %b %Y, %H:%M') }} UTC</small>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="fm-empty-state py-4"><i class="fa-solid fa-clock-rotate-left"></i><p class="mb-0">No activity yet.</p></div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+{% endblock %}

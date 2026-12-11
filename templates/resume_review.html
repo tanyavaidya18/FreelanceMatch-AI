@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Review Extracted Details — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><div><h1>Review before updating your profile</h1>
+    <p class="text-muted mb-0">Tick what is correct, edit the rest. Skills are only <strong>added</strong> to your profile (nothing is removed) and experience can only increase.</p></div></div>
+  {% set active = 'review' %}{% include "_resume_nav.html" %}
+  <form method="post" class="fm-card p-4" id="reviewForm">
+    {{ csrf_input() }}
+    <fieldset class="mb-4">
+      <legend class="h6">Extracted skills</legend>
+      <div class="mb-2"><button type="button" class="btn btn-sm fm-btn-outline" data-check-all>Select all</button>
+        <button type="button" class="btn btn-sm fm-btn-outline" data-check-none>Select none</button></div>
+      {% for s in defaults.skills %}
+      <div class="form-check form-check-inline">
+        <input class="form-check-input" type="checkbox" name="skills" value="{{ s.name }}" id="sk{{ loop.index }}" {{ 'checked' if not s.already else 'disabled' }}>
+        <label class="form-check-label" for="sk{{ loop.index }}">{{ s.name }}{% if s.already %} <span class="fm-chip fm-chip--gray">already in profile</span>{% endif %}</label>
+      </div>
+      {% else %}<p class="text-muted small">No skills were detected. You can type some below.</p>{% endfor %}
+    </fieldset>
+    <div class="mb-3"><label class="form-label" for="extra_skills">Other skills to add (comma separated)</label>
+      <input class="form-control" id="extra_skills" name="extra_skills" maxlength="400" placeholder="e.g. Figma, Technical writing"></div>
+    <div class="mb-4"><label class="form-label" for="years">Years of experience</label>
+      <input class="form-control" type="number" step="0.5" min="0" max="60" id="years" name="years" value="{{ defaults.years }}" aria-describedby="yearsHelp" style="max-width:160px">
+      <div id="yearsHelp" class="form-text">Your profile currently says {{ defaults.profile_years }}. It is only updated if the value here is higher. Check it against your real history.</div></div>
+    <button class="btn fm-btn" type="submit"><i class="fa-solid fa-check me-2"></i>Add to my profile</button>
+    <a class="btn fm-btn-outline ms-2" href="{{ url_for('resume.index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/resume.js') }}?v={{ asset_v('js/resume.js') }}"></script>{% endblock %}

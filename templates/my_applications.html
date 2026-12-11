@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_application_macros.html" import status_badge, status_filters %}
+
+{% block title %}My Applications — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 960px;">
+    <div class="fm-dash-header">
+      <div>
+        <h2 class="mb-1">My Applications</h2>
+        <p class="text-muted mb-0">Track every project you have applied to and see how clients responded.</p>
+      </div>
+      <a href="{{ url_for('projects.browse') }}" class="btn fm-btn-primary"><i class="fa-solid fa-magnifying-glass me-2"></i>Find projects</a>
+    </div>
+
+    {{ status_filters('applications.mine', statuses, status_labels, counts, status) }}
+    <p class="fm-result-count">{{ pagination.total }} application{{ 's' if pagination.total != 1 else '' }}</p>
+
+    {% for a in items %}
+    <div class="fm-app-card">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <h5 class="mb-0">
+          {% if a.project %}<a href="{{ url_for('projects.view', project_id=a.project._id) }}" class="text-decoration-none">{{ a.project_title_display }}</a>
+          {% else %}{{ a.project_title_display }} <small class="text-muted">(project removed)</small>{% endif %}
+        </h5>
+        {{ status_badge(a.status, a.status_label) }}
+      </div>
+      <div class="fm-app-terms">
+        <span><i class="fa-solid fa-sack-dollar me-1"></i>Your offer: <strong>{{ a.rate_display }}</strong></span>
+        <span><i class="fa-solid fa-hourglass-half me-1"></i>Estimated time: <strong>{{ a.duration_display }}</strong></span>
+        <span><i class="fa-solid fa-calendar me-1"></i>Applied {{ a.applied_at.strftime('%d %b %Y') if a.applied_at else '' }}</span>
+      </div>
+      {% if a.client_response %}
+      <div class="fm-app-response mb-3"><strong>Client response:</strong> {{ a.client_response }}</div>
+      {% endif %}
+      <div class="fm-app-actions">
+        <a href="{{ url_for('applications.detail', application_id=a._id) }}" class="btn btn-sm fm-btn-outline">View details</a>
+        {% if a.can_withdraw %}
+        <form method="POST" action="{{ url_for('applications.withdraw', application_id=a._id) }}"
+              onsubmit="return confirm('Withdraw this application? You will not be able to apply to this project again.');">
+  {{ csrf_input() }}
+          <button type="submit" class="btn btn-sm fm-btn-danger">Withdraw</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="fm-empty-state">
+      <i class="fa-solid fa-paper-plane"></i>
+      <p>{% if status %}You have no {{ status_labels[status] | lower }} applications.{% else %}You haven't applied to any projects yet.{% endif %}</p>
+      <a href="{{ url_for('projects.browse') }}" class="btn fm-btn-primary">Browse projects</a>
+    </div>
+    {% endfor %}
+
+    {% include "_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

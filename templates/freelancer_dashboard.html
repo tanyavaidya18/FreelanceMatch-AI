@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Freelancer Dashboard — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5">
+
+    <div class="fm-dash-header">
+      <div>
+        <h2 class="mb-1">Welcome, {{ name }}</h2>
+        <p class="text-muted mb-0">Here's how your freelancer profile looks right now.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('freelancer.profile') }}" class="btn fm-btn-primary"><i class="fa-solid fa-pen me-2"></i>Edit Profile</a>
+        <a href="{{ url_for('freelancers.public_profile', user_id=session.get('user_id')) }}" class="btn fm-btn-outline"><i class="fa-solid fa-eye me-2"></i>View Profile</a>
+        <a href="{{ url_for('freelancer.recommended_projects') }}" class="btn fm-btn-primary"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Recommended Projects</a>
+        <a href="{{ url_for('projects.browse') }}" class="btn fm-btn-outline"><i class="fa-solid fa-magnifying-glass me-2"></i>Browse Projects</a>
+        <a href="{{ url_for('applications.mine') }}" class="btn fm-btn-outline"><i class="fa-solid fa-paper-plane me-2"></i>My Applications{% if application_counts and application_counts.ALL %} ({{ application_counts.ALL }}){% endif %}</a>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-4">
+        <div class="fm-stat-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fm-form-label mb-0">Profile Completion</span>
+            <span class="fw-bold">{{ completion }}%</span>
+          </div>
+          <div class="progress" style="height:8px;">
+            <div class="progress-bar" role="progressbar" style="width: {{ completion }}%; background: linear-gradient(135deg, var(--fm-indigo), var(--fm-indigo-2));"></div>
+          </div>
+          {% if completion < 100 %}
+          <p class="text-muted small mt-2 mb-0">Complete your profile to appear better in client searches.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="fm-stat-card h-100">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <div class="fm-info-row"><span>Professional Title</span><strong>{{ profile.professional_title or "Not set" }}</strong></div>
+            </div>
+            <div class="col-sm-6">
+              <div class="fm-info-row"><span>Experience</span><strong>{{ profile.experience_years or 0 }} yrs</strong></div>
+            </div>
+            <div class="col-sm-6">
+              <div class="fm-info-row"><span>Hourly Rate</span><strong>{% if profile.hourly_rate %}${{ profile.hourly_rate }}/hr{% else %}Not set{% endif %}</strong></div>
+            </div>
+            <div class="col-sm-6">
+              <div class="fm-info-row"><span>Location</span><strong>{{ profile.location or "Not set" }}</strong></div>
+            </div>
+            <div class="col-sm-6">
+              <div class="fm-info-row"><span>Availability</span><strong>{{ profile.availability or "Not set" }}</strong></div>
+            </div>
+            <div class="col-12">
+              <span class="fm-form-label d-block mb-2">Skills</span>
+              {% if profile.skills %}
+                {% for skill in profile.skills %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+              {% else %}
+                <span class="text-muted">No skills added yet.</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

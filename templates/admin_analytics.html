@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+{% macro chart(key, title, height=280, note=None) %}
+<div class="fm-stat-card h-100">
+  <span class="fm-form-label d-block mb-2">{{ title }}</span>
+  <div class="fm-chart-box" style="height: {{ height }}px;">
+    <canvas data-chart="{{ key }}" role="img" aria-label="{{ title }}"></canvas>
+    <div class="fm-chart-empty"><i class="fa-solid fa-chart-simple"></i><span>No data yet</span></div>
+  </div>
+  {% if note %}<p class="text-muted small mt-2 mb-0">{{ note }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro ranking(rows, empty='No data yet.') %}
+  {% if rows %}
+  <ol class="fm-rank-list">
+    {% for name, n in rows %}<li><span>{{ name }}</span><strong>{{ n }}</strong></li>{% endfor %}
+  </ol>
+  {% else %}<p class="text-muted small mb-0">{{ empty }}</p>{% endif %}
+{% endmacro %}
+
+{% macro pct(value) %}{% if value is none %}n/a{% else %}{{ '%.1f' | format(value * 100) }}%{% endif %}{% endmacro %}
+
+<div class="fm-dashboard-page">
+  <div class="container-xl py-4">
+    <div class="fm-admin-shell">
+      {% include "_admin_nav.html" %}
+
+      <main class="fm-admin-main">
+        <div class="fm-dash-header">
+          <div>
+            <h2 class="mb-1">Analytics</h2>
+            <p class="text-muted mb-0">Computed live with MongoDB aggregation queries. Empty charts mean there is no data for them yet.</p>
+          </div>
+        </div>
+
+        {% if error %}
+          <div class="fm-empty-state"><i class="fa-solid fa-database"></i><p>{{ error }}</p></div>
+        {% else %}
+
+        <h5 class="fm-section-h">Platform</h5>
+        <div class="row g-3">
+          <div class="col-md-4">{{ chart('users', 'User distribution', 260) }}</div>
+          <div class="col-md-4">{{ chart('projectStatus', 'Projects by status', 260, 'The data model has no “completed” status, so completion is not shown.') }}</div>
+          <div class="col-md-4">{{ chart('applicationStatus', 'Application statuses', 260) }}</div>
+          <div class="col-lg-6">{{ chart('projectCategories', 'Popular project categories', 300) }}</div>
+          <div class="col-lg-6">{{ chart('monthlyActivity', 'Monthly activity (last 12 months)', 300) }}</div>
+        </div>
+
+        <h5 class="fm-section-h">Skills</h5>
+        <div class="row g-3">
+          <div class="col-lg-6">{{ chart('requiredSkills', 'Most requested skills in projects', 300) }}</div>
+          <div class="col-lg-6">{{ chart('matchedSkills', 'Most frequently matched skills', 300, 'Counted in stored recommendations, both directions combined.') }}</div>
+          <div class="col-lg-6"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">Most common skills on freelancer profiles</span>{{ ranking(data.skills.offered_by_freelancers) }}</div></div>
+          <div class="col-lg-6"><div class="fm-stat-card h-100"><span class="fm-form-label d-block mb-2">Most requested skills in projects</span>{{ ranking(data.skills.required_by_projects) }}</div></div>
+        </div>
+
+        <h5 class="fm-section-h">Recommendations</h5>
+        <p class="text-muted small">Counts are of the <strong>stored</strong> recommendations (the latest top results, at most 100 per project / freelancer). Scores are weighted match scores used for ranking — they are not accuracy figures. See <a href="{{ url_for('admin.evaluation_page') }}">Model evaluation</a> for accuracy-style metrics.</p>
+        <div class="row g-3">
+          {% for kind, r in data.recommendations.items() %}
+          <div class="col-lg-6">
+            <div class="fm-stat-card h-100">
+              <span class="fm-form-label d-block mb-2">{{ r.label }}</span>
+              <div class="row g-2">
+                <div class="col-6"><div class="fm-info-row"><span>Stored</span><strong>{{ r.total }}</strong></div></div>
+                <div class="col-6"><div class="fm-info-row"><span>Average score</span><strong>{{ pct(r.average) }}</strong></div></div>
+                <div class="col-6"><div class="fm-info-row"><span>Highest score</span><strong>{{ pct(r.highest) }}</strong></div></div>
+                <div class="col-6"><div class="fm-info-row"><span>Lowest score</span><strong>{{ pct(r.lowest) }}</strong></div></div>
+                <div class="col-6"><div class="fm-info-row"><span>Projects covered</span><strong>{{ r.distinct_projects }}</strong></div></div>
+                <div class="col-6"><div class="fm-info-row"><span>Freelancers covered</span><strong>{{ r.distinct_freelancers }}</strong></div></div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+          <div class="col-lg-6">{{ chart('scoreDistribution', 'Recommendation score distribution', 300) }}</div>
+          <div class="col-lg-6">{{ chart('recommendationActivity', 'Recommendations stored per month', 300, 'Month the recommendation was first stored.') }}</div>
+        </div>
+
+        <h5 class="fm-section-h">Application outcomes</h5>
+        {% set c = data.conversion %}
+        <div class="fm-stat-card">
+          {% if c.applications_total %}
+          <div class="row g-2">
+            <div class="col-md-3 col-6"><div class="fm-info-row"><span>Applications</span><strong>{{ c.applications_total }}</strong></div></div>
+            <div class="col-md-3 col-6"><div class="fm-info-row"><span>Accepted</span><strong>{{ pct(c.acceptance_rate) }}</strong></div></div>
+            <div class="col-md-3 col-6"><div class="fm-info-row"><span>Shortlisted or accepted</span><strong>{{ pct(c.shortlist_or_accept_rate) }}</strong></div></div>
+            <div class="col-md-3 col-6"><div class="fm-info-row"><span>Withdrawn</span><strong>{{ pct(c.withdrawal_rate) }}</strong></div></div>
+          </div>
+          {% set rb = c.recommended_before_applying %}
+          {% if rb %}
+          <div class="row g-2 mt-1">
+            <div class="col-md-4"><div class="fm-info-row"><span>Pair had a Client → Freelancer recommendation</span><strong>{{ rb.client_to_freelancer }} of {{ rb.examined }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Pair had a Freelancer → Project recommendation</span><strong>{{ rb.freelancer_to_project }} of {{ rb.examined }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Recommended before applying (either)</span><strong>{{ rb.either }} of {{ rb.examined }} ({{ pct(rb.either_rate) }})</strong></div></div>
+          </div>
+          {% endif %}
+          <p class="fm-caveat mt-3 mb-0"><i class="fa-solid fa-circle-info me-1"></i>
+            This is not a click-through or hire-conversion rate: the platform does not log which recommendations were shown or clicked.
+            “Recommended before applying” only means the engine had already stored that pair. Freelancer → Project is undercounted because
+            Phase 10 hides projects a freelancer already applied to and refreshes its stored rows. With few applications these percentages are not statistically meaningful.</p>
+          {% else %}
+          <p class="text-muted mb-0">No applications yet, so there are no outcome or conversion statistics to show.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if charts %}
+<script type="application/json" id="fm-chart-data">{{ charts | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}?v={{ asset_v('js/analytics.js') }}"></script>
+{% endif %}
+{% endblock %}

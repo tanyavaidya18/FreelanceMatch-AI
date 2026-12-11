@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Model Evaluation — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+{% macro f(value, digits=3) %}{% if value is none %}n/a{% else %}{{ ('%.' ~ digits ~ 'f') | format(value) }}{% endif %}{% endmacro %}
+
+{% macro chart(key, title, height=260) %}
+<div class="fm-stat-card h-100">
+  <span class="fm-form-label d-block mb-2">{{ title }}</span>
+  <div class="fm-chart-box" style="height: {{ height }}px;">
+    <canvas data-chart="{{ key }}" role="img" aria-label="{{ title }}"></canvas>
+    <div class="fm-chart-empty"><i class="fa-solid fa-chart-simple"></i><span>No data yet</span></div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro metrics(result, ks) %}
+  <p class="mb-2">Queries used: <strong>{{ result.n_queries }}</strong>
+    {% if not result.n_queries %}<span class="text-muted">— no query had a relevant item, so no metrics were computed.</span>
+    {% elif not result.reliable %}<span class="fm-badge-warn"><i class="fa-solid fa-triangle-exclamation me-1"></i>fewer than {{ min_queries }} — not reliable, do not quote</span>{% endif %}</p>
+  {% if result.n_queries %}
+  <div class="table-responsive">
+    <table class="table table-sm fm-table align-middle mb-2">
+      <thead><tr><th>K</th><th>Precision@K</th><th class="text-muted">random</th><th>Recall@K</th><th class="text-muted">random</th><th>F1@K</th><th class="text-muted">random</th><th>Hit rate</th></tr></thead>
+      <tbody>
+      {% for k in ks %}{% set row = result.at_k[k] %}
+        <tr><td>{{ k }}</td><td>{{ f(row.precision) }}</td><td class="text-muted">{{ f(row.random_precision) }}</td>
+            <td>{{ f(row.recall) }}</td><td class="text-muted">{{ f(row.random_recall) }}</td>
+            <td>{{ f(row.f1) }}</td><td class="text-muted">{{ f(row.random_f1) }}</td><td>{{ f(row.hit_rate) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mb-0">MRR: <strong>{{ f(result.mrr) }}</strong> <span class="text-muted">(random ranking: {{ f(result.random_mrr) }})</span></p>
+  {% endif %}
+{% endmacro %}
+
+<div class="fm-dashboard-page">
+  <div class="container-xl py-4">
+    <div class="fm-admin-shell">
+      {% include "_admin_nav.html" %}
+
+      <main class="fm-admin-main">
+        <div class="fm-dash-header">
+          <div>
+            <h2 class="mb-1">Model evaluation</h2>
+            <p class="text-muted mb-0">Ranking-quality metrics for both recommendation engines, computed from real applications.</p>
+          </div>
+          <form method="POST" action="{{ url_for('admin.run_evaluation') }}" data-fm-loading="Running evaluation — this can take up to a minute…">
+            {{ csrf_input() }}
+            <button type="submit" class="btn fm-btn-primary"><i class="fa-solid fa-play me-2"></i>{{ 'Run again' if report else 'Run evaluation' }}</button>
+          </form>
+        </div>
+
+        {% if error %}
+          <div class="fm-empty-state"><i class="fa-solid fa-database"></i><p>{{ error }}</p></div>
+        {% elif not report %}
+          <div class="fm-empty-state">
+            <i class="fa-solid fa-flask-vial"></i>
+            <p>No evaluation has been run yet. Click “Run evaluation” (or run <code>python utils/run_evaluation.py</code>). No results are shown until they have been calculated.</p>
+          </div>
+        {% else %}
+
+        <div class="fm-caveat mb-3"><i class="fa-solid fa-triangle-exclamation me-1"></i>
+          <strong>Read before quoting any number.</strong> There is no explicit user feedback, so “relevant” means <em>the freelancer applied</em> (or, for the stronger label, was shortlisted/accepted).
+          These are proxy labels. Cosine similarity is one input to the score and is not accuracy. Each metric is shown beside the value a random ranking would be expected to get.</div>
+
+        <div class="fm-stat-card mb-3">
+          <span class="fm-form-label d-block mb-2">Run details</span>
+          <div class="row g-2">
+            <div class="col-md-4"><div class="fm-info-row"><span>Generated</span><strong>{{ report.generated_at.strftime('%d %b %Y, %H:%M') }} UTC</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Applications used</span><strong>{{ report.data.applications_total }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>TF-IDF text model</span><strong>{{ 'Used' if report.text_model.used else 'Not used' }}</strong></div></div>
+          </div>
+          {% if not report.text_model.used %}<p class="text-muted small mt-2 mb-0">{{ report.text_model.note }}</p>{% endif %}
+          <details class="mt-3">
+            <summary class="fw-semibold">How the evaluation data was prepared</summary>
+            <ol class="small mt-2 mb-2">{% for step in report.preparation %}<li>{{ step }}</li>{% endfor %}</ol>
+            <ul class="small mb-0">{% for name, text in report.definitions.items() %}<li><strong>{{ name }}</strong>: {{ text }}</li>{% endfor %}</ul>
+          </details>
+        </div>
+
+        {% for key, short in (('freelancer_to_project', 'f2p'), ('client_to_freelancer', 'c2f')) %}
+        {% set d = report[key] %}
+        <h5 class="fm-section-h">{{ d.label }}</h5>
+        <p class="text-muted small">Candidates ranked per query: {{ d.catalog_size }} · queries ranked: {{ d.queries_ranked }} ·
+          relevant items that could not be ranked: {{ d.relevant_not_rankable }}</p>
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">{{ chart(short ~ 'Metrics', 'Evaluation split: precision and recall vs random (label: applied)') }}</div>
+          <div class="col-lg-6">{{ chart(short ~ 'Scores', 'Match-score distribution of ranked items (descriptive, not accuracy)') }}</div>
+        </div>
+        {% for name, labeling in d.labelings.items() %}
+        <div class="fm-stat-card mb-3">
+          <span class="fm-form-label d-block mb-1">Label “{{ name }}”</span>
+          <p class="text-muted small">{{ labeling.description }}</p>
+          <div class="row g-4">
+            <div class="col-xl-6"><h6>Evaluation split <span class="text-muted fw-normal">(headline)</span></h6>{{ metrics(labeling.splits.evaluation, report.ks) }}</div>
+            <div class="col-xl-6"><h6>Validation split</h6>{{ metrics(labeling.splits.validation, report.ks) }}</div>
+          </div>
+          <details class="mt-3"><summary class="small">Pooled (exploratory only — not a held-out result)</summary><div class="mt-2">{{ metrics(labeling.splits.pooled, report.ks) }}</div></details>
+        </div>
+        {% endfor %}
+        <div class="fm-stat-card mb-4">
+          <span class="fm-form-label d-block mb-2">Coverage and scores</span>
+          <div class="row g-2">
+            {% for k in report.ks %}<div class="col-6 col-md-3"><div class="fm-info-row"><span>Coverage @ K={{ k }}</span><strong>{{ f(d.coverage[k]) }}</strong></div></div>{% endfor %}
+            <div class="col-md-4"><div class="fm-info-row"><span>Mean match score</span><strong>{{ f(d.scores.match_score_mean) }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Mean score, applied-to items</span><strong>{{ f(d.scores.mean_score_of_applied_items) }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Mean score, all other items</span><strong>{{ f(d.scores.mean_score_of_other_items) }}</strong></div></div>
+            <div class="col-md-4"><div class="fm-info-row"><span>Queries with no recommendation</span><strong>{{ d.scores.queries_with_no_recommendations }} of {{ d.scores.queries_ranked }}</strong></div></div>
+          </div>
+        </div>
+        {% endfor %}
+
+        <div class="fm-stat-card">
+          <span class="fm-form-label d-block mb-2">Limitations</span>
+          <ul class="small mb-0">{% for item in report.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if charts %}
+<script type="application/json" id="fm-chart-data">{{ charts | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}?v={{ asset_v('js/analytics.js') }}"></script>
+{% endif %}
+{% endblock %}

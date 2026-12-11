@@ -1,0 +1,19 @@
+{# Owner-only risk summary. Needs `project` and `is_owner`. The score is a RULE-BASED heuristic, not a trained classifier. #}
+{% if is_owner and project_risk is defined %}
+{% set risk = project_risk(project) %}
+{% if risk %}
+<div class="fm-card p-3 mb-4" role="note" aria-label="Posting risk check">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <strong><i class="fa-solid fa-shield-halved me-1"></i>Posting check</strong>
+    <span class="badge {{ 'bg-danger' if risk.level == 'high' else ('bg-warning text-dark' if risk.level == 'medium' else 'bg-success') }}">
+      {{ risk.level|capitalize }} risk ({{ risk.risk_score }}/100)</span>
+    <span class="text-muted small">Visible to you only. Rule-based check, not a verdict.</span>
+  </div>
+  {% if risk.reasons %}
+  <ul class="small mb-0 mt-2">
+    {% for r in risk.reasons %}<li><strong>{{ r.label }}:</strong> {{ r.detail }}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="small text-muted mb-0 mt-2">No warning signs found by the automatic rules.</p>{% endif %}
+</div>
+{% endif %}
+{% endif %}

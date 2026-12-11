@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Recommended Projects — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5">
+
+    <div class="fm-dash-header">
+      <div>
+        <h2 class="mb-1"><i class="fa-solid fa-wand-magic-sparkles me-2" style="color: var(--fm-indigo);"></i>Recommended for You</h2>
+        <p class="text-muted mb-0">Projects that fit your profile, ranked by a transparent match score.</p>
+      </div>
+      <a href="{{ url_for('freelancer.profile') }}" class="btn fm-btn-outline"><i class="fa-solid fa-pen me-2"></i>Edit My Profile</a>
+    </div>
+
+    {# Source tabs #}
+    <ul class="fm-rec-tabs mt-3" role="tablist">
+      <li><a class="{{ 'active' if source == 'projects' else '' }}" href="{{ url_for('freelancer.recommended_projects') }}">
+        <i class="fa-solid fa-briefcase me-1"></i>Platform projects</a></li>
+      <li><a class="{{ 'active' if source == 'jobs' else '' }}" href="{{ url_for('freelancer.recommended_projects', source='jobs') }}">
+        <i class="fa-solid fa-globe me-1"></i>Real Upwork jobs</a></li>
+    </ul>
+
+    {# What the match is based on: the freelancer's OWN profile data #}
+    {% if result.profile %}
+    <div class="fm-rec-summary mt-3">
+      <div class="text-muted small mb-1">Matching is based on your profile:</div>
+      <div>
+        {% for skill in result.profile.skills %}<span class="fm-skill-chip">{{ skill }}</span>{% else %}
+          <span class="text-muted small">no skills listed</span>
+        {% endfor %}
+      </div>
+      <div class="fm-project-meta mt-2">
+        {% if result.profile.professional_title %}<span><i class="fa-solid fa-id-badge me-1"></i>{{ result.profile.professional_title }}</span>{% endif %}
+        {% if result.profile.experience_years %}<span><i class="fa-solid fa-briefcase me-1"></i>{{ '%g' | format(result.profile.experience_years) }} yr experience</span>{% endif %}
+        {% if result.profile.category %}<span><i class="fa-solid fa-tag me-1"></i>{{ result.profile.category }}</span>{% endif %}
+        {% if result.profile.hourly_rate %}<span><i class="fa-solid fa-sack-dollar me-1"></i>${{ '%g' | format(result.profile.hourly_rate) }}/h</span>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% for warning in result.warnings %}
+      <div class="fm-rec-note fm-rec-note--warn mt-3"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ warning }}</div>
+    {% endfor %}
+    <div class="fm-rec-note mt-3">
+      <i class="fa-solid fa-circle-info me-2"></i>
+      Match % is a transparent weighted score (skills, text similarity, experience, budget, category). It is a guide
+      for shortlisting, not a verdict &mdash; it has not yet been evaluated against real hiring outcomes.
+      {% if source == 'jobs' %}Real postings are the closest-wording matches from the Upwork dataset, then re-scored.{% endif %}
+      Open <em>How was this score calculated?</em> on any card to see exactly what each factor contributed.
+    </div>
+
+    {% if not result.profile_ready %}
+    <div class="fm-empty-state mt-4">
+      <i class="fa-solid fa-user-pen"></i>
+      <h5>Complete your profile to get recommendations</h5>
+      <p class="text-muted">Add some skills, a title or a short bio &mdash; there is nothing to match projects against yet.</p>
+      <a href="{{ url_for('freelancer.profile') }}" class="btn fm-btn-primary">Edit My Profile</a>
+    </div>
+
+    {% elif items %}
+    <div class="text-muted small mt-3">
+      {{ result.total_eligible if source == 'projects' else result.recommendations | length }}
+      recommended {{ 'project' if source == 'projects' else 'job posting' }}{{ '' if (result.total_eligible if source == 'projects' else result.recommendations | length) == 1 else 's' }}
+      {% if source == 'projects' %}
+        out of {{ result.total_candidates }} open project{{ '' if result.total_candidates == 1 else 's' }}
+        {% if result.excluded.not_relevant %}({{ result.excluded.not_relevant }} not relevant to your profile){% endif %}
+        {% if result.already_applied %}&middot; {{ result.already_applied }} you already applied to are hidden{% endif %}
+      {% endif %}
+    </div>
+
+    <div class="mt-3">
+      {% for rec in items %}
+      <div class="fm-rec-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div class="flex-grow-1">
+            <h5 class="mb-1">{{ rec.title }}</h5>
+            <div class="fm-project-meta">
+              {% if source == 'projects' %}
+                {% if rec.budget %}<span><i class="fa-solid fa-sack-dollar me-1"></i>${{ '%g' | format(rec.budget) }}{{ '/h' if rec.budget_type == 'HOURLY' else ' fixed' if rec.budget_type == 'FIXED' else '' }}</span>{% endif %}
+                {% if rec.experience_level %}<span><i class="fa-solid fa-layer-group me-1"></i>{{ rec.experience_level | capitalize }}</span>{% endif %}
+                {% if rec.category %}<span><i class="fa-solid fa-tag me-1"></i>{{ rec.category }}</span>{% endif %}
+                {% if rec.location %}<span><i class="fa-solid fa-location-dot me-1"></i>{{ rec.location }}</span>{% endif %}
+                {% if rec.deadline %}<span><i class="fa-solid fa-calendar me-1"></i>Due {{ rec.deadline }}</span>{% endif %}
+              {% else %}
+                {% if rec.country %}<span><i class="fa-solid fa-location-dot me-1"></i>{{ rec.country }}</span>{% endif %}
+                {% if rec.job_type %}<span><i class="fa-solid fa-clock me-1"></i>{{ rec.job_type | capitalize }}</span>{% endif %}
+                {% if rec.budget_label %}<span><i class="fa-solid fa-sack-dollar me-1"></i>{{ rec.budget_label }}</span>{% endif %}
+                {% if rec.category %}<span><i class="fa-solid fa-tag me-1"></i>{{ rec.category }}</span>{% endif %}
+                {% if rec.published_date %}<span><i class="fa-solid fa-calendar me-1"></i>{{ rec.published_date }}</span>{% endif %}
+              {% endif %}
+            </div>
+          </div>
+          <div class="fm-match-badge" title="Overall match score">
+            <span class="fm-match-percent">{{ rec.match_percent }}%</span>
+            <span class="fm-match-label">match</span>
+          </div>
+        </div>
+
+        <div class="fm-match-bar mt-3" role="progressbar" aria-valuenow="{{ rec.match_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="fm-match-bar-fill" style="width: {{ rec.match_percent }}%;"></div>
+        </div>
+
+        {% if rec.summary %}<p class="mt-3 mb-2 text-muted">{{ rec.summary }}</p>{% endif %}
+
+        {% if rec.required_skills %}
+        <div class="mt-2">
+          <div class="fm-rec-label">Required skills</div>
+          {% for skill in rec.required_skills %}<span class="fm-skill-chip{{ ' fm-skill-chip--match' if skill in rec.matching_skills else '' }}">{{ skill }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if rec.matching_skills %}
+        <div class="mt-2">
+          <div class="fm-rec-label">Your matching skills</div>
+          {% for skill in rec.matching_skills %}<span class="fm-skill-chip fm-skill-chip--match"><i class="fa-solid fa-check me-1"></i>{{ skill }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        <p class="fm-rec-why mt-3 mb-2"><strong>Why this match:</strong> {{ rec.explanation }}</p>
+        {% with xai=rec.xai, xai_id=(rec.project_id or rec.job_id) %}{% include "_score_breakdown.html" %}{% endwith %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="text-muted small">Based on: {{ rec.components_used | join(', ') }}</span>
+          {% if source == 'projects' %}
+            <a href="{{ url_for('projects.view', project_id=rec.project_id) }}" class="btn btn-sm fm-btn-primary"><i class="fa-solid fa-eye me-1"></i>View Project</a>
+          {% else %}
+            <a href="{{ url_for('jobs.detail', job_id=rec.job_id) }}" class="btn btn-sm fm-btn-primary"><i class="fa-solid fa-eye me-1"></i>View Job</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% set base_url_endpoint = 'freelancer.recommended_projects' %}
+    {% set query_args = {'source': source} %}
+    {% include "_pagination.html" %}
+
+    {% else %}
+    <div class="fm-empty-state mt-4">
+      <i class="fa-solid fa-folder-open"></i>
+      <h5>No matching {{ 'projects' if source == 'projects' else 'job postings' }} right now</h5>
+      <p class="text-muted mb-0">
+        {% if source == 'projects' %}
+          {% if result.total_candidates == 0 %}
+            There are no open projects you haven't applied to yet.
+          {% else %}
+            None of the {{ result.total_candidates }} open project(s) share skills or wording with your profile.
+            Adding more skills or detail to your profile can help.
+          {% endif %}
+        {% else %}
+          {% if result.warnings %}See the notice above.{% else %}No real postings with similar wording were found for your profile.{% endif %}
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

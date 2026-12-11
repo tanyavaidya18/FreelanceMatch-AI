@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5" style="max-width: 800px;">
+    <div class="fm-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <h2 class="mb-0">{{ project.title }}</h2>
+        <span class="fm-status-badge fm-status-badge--{{ project.status | lower }}">{{ project.status }}</span>
+      </div>
+
+      <p class="fm-project-meta mb-4">
+        <span><i class="fa-solid fa-sack-dollar me-1"></i>{{ project.budget if project.budget is not none else "N/A" }} ({{ project.budget_type or "N/A" }})</span>
+        <span><i class="fa-solid fa-layer-group me-1"></i>{{ project.experience_level or "Any" }}</span>
+        <span><i class="fa-solid fa-location-dot me-1"></i>{{ project.location or "Remote" }}</span>
+        {% if project.deadline %}<span><i class="fa-solid fa-calendar me-1"></i>Due {{ project.deadline }}</span>{% endif %}
+        {% if project.category %}<span><i class="fa-solid fa-tag me-1"></i>{{ project.category }}</span>{% endif %}
+      </p>
+
+      {% include "_risk_badge.html" %}
+
+      <h6 class="fm-form-label">Description</h6>
+      <p style="white-space: pre-wrap;">{{ project.description }}</p>
+
+      <h6 class="fm-form-label">Required Skills</h6>
+      <div class="d-flex flex-wrap gap-1 mb-4">
+        {% for skill in project.required_skills %}<span class="fm-skill-chip">{{ skill }}</span>{% endfor %}
+        {% if not project.required_skills %}<span class="text-muted">None specified</span>{% endif %}
+      </div>
+
+      {% if is_owner %}
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('applications.for_project', project_id=project._id) }}" class="btn fm-btn-primary"><i class="fa-solid fa-inbox me-2"></i>Applications{% if application_counts %} ({{ application_counts.ALL }}){% endif %}</a>
+        <a href="{{ url_for('client.project_recommendations', project_id=project._id) }}" data-fm-loading="Ranking freelancers for this project…" class="btn fm-btn-primary"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Recommended Freelancers</a>
+        <a href="{{ url_for('client.edit_project', project_id=project._id) }}" class="btn fm-btn-outline"><i class="fa-solid fa-pen me-2"></i>Edit</a>
+        <a href="{{ url_for('client.my_projects') }}" class="btn fm-btn-outline">Back to My Projects</a>
+        <form method="POST" action="{{ url_for('client.delete_project_route', project_id=project._id) }}"
+              onsubmit="return confirm('Delete this project? This cannot be undone.');" class="ms-auto">
+  {{ csrf_input() }}
+          <button type="submit" class="btn fm-btn-danger">Delete</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="d-flex gap-2 flex-wrap">
+        {% if session.get('role') == 'FREELANCER' %}
+          {% if my_application %}
+            <a href="{{ url_for('applications.detail', application_id=my_application._id) }}" class="btn fm-btn-primary"><i class="fa-solid fa-paper-plane me-2"></i>View my application ({{ my_application.status | capitalize }})</a>
+          {% elif project.status == 'OPEN' %}
+            <a href="{{ url_for('applications.apply', project_id=project._id) }}" class="btn fm-btn-primary"><i class="fa-solid fa-paper-plane me-2"></i>Apply to this project</a>
+          {% else %}
+            <span class="text-muted align-self-center">This project is closed to new applications.</span>
+          {% endif %}
+        {% elif is_admin %}
+          <a href="{{ url_for('applications.for_project', project_id=project._id) }}" class="btn fm-btn-primary"><i class="fa-solid fa-inbox me-2"></i>View applications</a>
+        {% endif %}
+        <a href="{{ url_for('projects.browse') }}" class="btn fm-btn-outline">Back to Projects</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

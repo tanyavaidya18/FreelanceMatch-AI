@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% set c = w.contract %}
+{% block title %}{{ c.title }} — Workspace — FreelanceMatch{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}?v={{ asset_v('css/workspace.css') }}">{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/workspace.js') }}?v={{ asset_v('js/workspace.js') }}" defer></script>{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="fm-dashboard-page"><div class="container py-4" style="max-width: 1100px;">
+  <a class="small" href="{{ url_for('workspace.index') }}"><i class="fa-solid fa-arrow-left me-1"></i>All workspaces</a>
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
+    <div><h2 class="mb-1">{{ c.title }}</h2>
+      <span class="ws-status ws-{{ c.status|lower }}">{{ c.status|replace('_', ' ')|title }}</span>
+      {% if w.overdue_count %}<span class="badge bg-danger ms-1">{{ w.overdue_count }} overdue</span>{% endif %}
+      {% if w.viewer == 'ADMIN' %}<span class="badge bg-secondary ms-1">Read-only (admin)</span>{% endif %}</div>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if c.status == 'COMPLETED' %}{% if w.viewer in ('CLIENT', 'FREELANCER') %}<a class="btn fm-btn-primary" href="{{ url_for('reviews.new', project_id=c.project_id) }}"><i class="fa-solid fa-star me-1"></i>Review</a>{% endif %}{% endif %}
+      {% if w.can_complete %}<form method="post" action="{{ url_for('workspace.complete', project_id=w.project_id) }}" onsubmit="return confirm('Confirm that the work is complete?');">{{ csrf_input() }}<button class="btn fm-btn-primary" type="submit"><i class="fa-solid fa-circle-check me-1"></i>Confirm completion</button></form>{% endif %}
+      {% if w.can_cancel %}<button class="btn fm-btn-outline" type="button" data-bs-toggle="collapse" data-bs-target="#cancelBox" aria-expanded="false" aria-controls="cancelBox">Cancel project</button>{% endif %}
+    </div>
+  </div>
+
+  {% if w.can_cancel %}<div class="collapse mb-3" id="cancelBox"><form method="post" action="{{ url_for('workspace.cancel', project_id=w.project_id) }}" class="fm-card p-3">{{ csrf_input() }}
+    <label class="fm-form-label" for="cancelReason">Reason (required, shared with the other party)</label><textarea id="cancelReason" name="reason" rows="2" maxlength="500" required class="fm-form-control mb-2"></textarea>
+    <button class="btn fm-btn-danger" type="submit">Cancel this project</button></form></div>{% endif %}
+  {% if c.status == 'CANCELLED' %}<div class="alert alert-warning">Cancelled: {{ c.cancellation_reason }}</div>{% endif %}
+  {% if c.status == 'UNDER_REVIEW' %}<div class="alert alert-info">All milestones are approved. {{ 'Confirm completion when you are satisfied.' if w.viewer == 'CLIENT' else 'Waiting for the client to confirm completion.' }}</div>{% endif %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-8"><section class="fm-card p-3 h-100" aria-labelledby="contractH"><h3 class="h5" id="contractH">Contract</h3>
+      <div class="row g-2 small">
+        <div class="col-sm-6"><strong>Client:</strong> <a href="{{ url_for('reviews.client_profile', user_id=c.client_id) }}">{{ w.client_name }}</a></div>
+        <div class="col-sm-6"><strong>Freelancer:</strong> <a href="{{ url_for('freelancers.public_profile', user_id=c.freelancer_id) }}">{{ w.freelancer_name }}</a></div>
+        <div class="col-sm-6"><strong>Agreed:</strong> {% if c.agreed_amount is not none %}{{ c.currency }} {{ '{:,.0f}'.format(c.agreed_amount) }}{{ '/hr' if c.rate_type == 'HOURLY' else ' fixed' }}{% else %}not specified{% endif %}</div>
+        <div class="col-sm-6"><strong>Dates:</strong> {{ c.start_date }}{% if c.end_date %} to {{ c.end_date }}{% endif %}</div>
+        <div class="col-12"><strong>Terms:</strong> <span style="white-space:pre-wrap">{{ c.terms }}</span></div>
+      </div>
+      <p class="mt-2 mb-0 small"><strong>Work agreement:</strong>
+        {% if c.agreement_accepted_by_freelancer %}confirmed by the freelancer{% if c.agreement_accepted_at %} on {{ c.agreement_accepted_at.strftime('%d %b %Y') }}{% endif %}.
+        {% else %}not yet confirmed by the freelancer; work cannot be submitted until it is.{% endif %}</p>
+      {% if w.needs_agreement %}<form method="post" action="{{ url_for('workspace.agreement', project_id=w.project_id) }}" class="mt-2">{{ csrf_input() }}<button class="btn fm-btn-primary btn-sm" type="submit">I accept the work agreement</button></form>{% endif %}
+    </section></div>
+    <div class="col-lg-4"><section class="fm-card p-3 h-100" aria-labelledby="progH"><h3 class="h5" id="progH">Progress</h3>
+      <div class="fm-progress" role="progressbar" aria-valuenow="{{ w.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Project progress"><span style="width: {{ w.progress }}%"></span></div>
+      <p class="mb-0 mt-2"><strong>{{ w.progress }}%</strong> <small class="text-muted">{{ 'of milestones approved' if w.milestones else 'of tasks done' }}</small></p></section></div>
+  </div>
+
+  <section class="fm-card p-3 mb-4" id="milestones" aria-labelledby="msH"><h3 class="h5" id="msH">Milestones</h3>
+    {% for m in w.milestones %}
+    <article class="ws-item" aria-label="Milestone {{ m.title }}">
+      <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ loop.index }}. {{ m.title }}</strong>
+        <span><span class="ws-status ws-ms-{{ m.status|lower }}">{{ m.status|replace('_', ' ')|title }}</span>{% if m.overdue %} <span class="badge bg-danger">Overdue</span>{% endif %}</span></div>
+      <small class="text-muted">{% if m.amount is not none %}{{ c.currency }} {{ '{:,.0f}'.format(m.amount) }} · {% endif %}{% if m.due_date %}Due {{ m.due_date }}{% else %}No due date{% endif %}</small>
+      {% if m.description %}<p class="small mb-1" style="white-space:pre-wrap">{{ m.description }}</p>{% endif %}
+      {% for s in m.submissions %}<div class="small border-start ps-2 mb-1"><em>Submission {{ s.at.strftime('%d %b %Y') }}:</em> {{ s.note }}{% if s.file_id %} <a href="/files/{{ s.file_id }}?download=1"><i class="fa-solid fa-paperclip"></i> {{ s.file_name }}</a>{% endif %}</div>{% endfor %}
+      {% if m.feedback and m.status in ('REVISION_REQUIRED', 'APPROVED') %}<div class="small text-muted">Client feedback: {{ m.feedback }}</div>{% endif %}
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        {% if m.can_start %}<form method="post" action="{{ url_for('workspace.milestone_action', project_id=w.project_id, milestone_id=m._id, action='start') }}">{{ csrf_input() }}<button class="btn btn-sm fm-btn-outline" type="submit">Start</button></form>{% endif %}
+        {% if m.can_submit %}<form method="post" enctype="multipart/form-data" action="{{ url_for('workspace.milestone_action', project_id=w.project_id, milestone_id=m._id, action='submit') }}" class="ws-inline">{{ csrf_input() }}
+          <label class="visually-hidden" for="sn{{ m._id }}">Submission note</label><input id="sn{{ m._id }}" name="note" required maxlength="1000" class="fm-form-control" placeholder="What are you submitting?">
+          <label class="visually-hidden" for="sf{{ m._id }}">File (optional)</label><input id="sf{{ m._id }}" name="file" type="file" class="fm-form-control" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.zip,.csv">
+          <button class="btn btn-sm fm-btn-primary" type="submit"{% if not c.agreement_accepted_by_freelancer %} disabled title="Confirm the work agreement first"{% endif %}>Submit work</button></form>{% endif %}
+        {% if m.can_review %}
+          <form method="post" action="{{ url_for('workspace.milestone_action', project_id=w.project_id, milestone_id=m._id, action='approve') }}">{{ csrf_input() }}<button class="btn btn-sm fm-btn-primary" type="submit">Approve</button></form>
+          <form method="post" action="{{ url_for('workspace.milestone_action', project_id=w.project_id, milestone_id=m._id, action='revise') }}" class="ws-inline">{{ csrf_input() }}
+            <label class="visually-hidden" for="rv{{ m._id }}">Feedback</label><input id="rv{{ m._id }}" name="note" required maxlength="1000" class="fm-form-control" placeholder="What needs to change?"><button class="btn btn-sm fm-btn-outline" type="submit">Request revision</button></form>{% endif %}
+        {% if m.can_edit %}<a class="btn btn-sm fm-btn-outline" href="{{ url_for('workspace.milestone_edit', project_id=w.project_id, milestone_id=m._id) }}">Edit</a>{% endif %}
+        {% if m.can_delete %}<form method="post" action="{{ url_for('workspace.milestone_delete', project_id=w.project_id, milestone_id=m._id) }}" onsubmit="return confirm('Delete this milestone?');">{{ csrf_input() }}<button class="btn btn-sm fm-btn-danger" type="submit">Delete</button></form>{% endif %}
+      </div>
+    </article>
+    {% else %}<div class="fm-empty"><h3>No milestones yet</h3><p class="small mb-0">{{ 'Add milestones to split the work into approvable steps.' if w.viewer == 'CLIENT' else 'The client has not added milestones yet.' }}</p></div>{% endfor %}
+    {% if w.viewer == 'CLIENT' and w.active %}
+    <form method="post" action="{{ url_for('workspace.milestone_create', project_id=w.project_id) }}" class="row g-2 mt-3 border-top pt-3">{{ csrf_input() }}
+      <div class="col-md-4"><label class="fm-form-label" for="nm_title">New milestone</label><input id="nm_title" name="title" required maxlength="120" class="fm-form-control" placeholder="Title"></div>
+      <div class="col-md-3"><label class="fm-form-label" for="nm_amount">Amount ({{ c.currency }})</label><input id="nm_amount" name="amount" type="number" min="0" step="0.01" class="fm-form-control"></div>
+      <div class="col-md-3"><label class="fm-form-label" for="nm_due">Due date</label><input id="nm_due" name="due_date" type="date" class="fm-form-control"></div>
+      <div class="col-md-2"><label class="fm-form-label" for="nm_order">Order</label><input id="nm_order" name="order" type="number" min="1" class="fm-form-control" placeholder="auto"></div>
+      <div class="col-12"><label class="fm-form-label" for="nm_desc">Description</label><textarea id="nm_desc" name="description" rows="2" maxlength="1000" class="fm-form-control"></textarea></div>
+      <div class="col-12"><button class="btn fm-btn-primary" type="submit">Add milestone</button></div></form>{% endif %}
+  </section>
+
+  <section class="fm-card p-3 mb-4" id="tasks" aria-labelledby="tkH"><h3 class="h5" id="tkH">Tasks</h3>
+    <p class="small text-muted">Drag a card to another column, or use the move buttons on each card.</p>
+    <div class="fm-kanban" id="wsKanban" data-move-url="{{ url_for('workspace.task_move', project_id=w.project_id, task_id='TASKID') }}" data-active="{{ 'true' if w.active and w.viewer != 'ADMIN' else 'false' }}">
+      {% for key, label in (('TODO', 'To do'), ('IN_PROGRESS', 'In progress'), ('DONE', 'Done')) %}
+      <div class="fm-kanban-col" data-status="{{ key }}" role="group" aria-label="{{ label }}"><h4>{{ label }} <span class="badge bg-secondary" data-count>{{ w.columns[key]|length }}</span></h4>
+        {% for t in w.columns[key] %}
+        <div class="ws-card" data-task="{{ t._id }}" data-status="{{ key }}" {% if w.active and w.viewer != 'ADMIN' %}draggable="true"{% endif %}>
+          <strong class="d-block">{{ t.title }}</strong>
+          {% if t.description %}<span class="small d-block text-muted">{{ t.description }}</span>{% endif %}
+          <small class="text-muted">{% if t.assignee_name %}<i class="fa-solid fa-user"></i> {{ t.assignee_name }} {% endif %}{% if t.deadline %}<i class="fa-solid fa-calendar"></i> {{ t.deadline }}{% endif %}</small>
+          {% if t.overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}
+          {% if w.active and w.viewer != 'ADMIN' %}<div class="d-flex flex-wrap gap-1 mt-1">
+            {% for k2, l2 in (('TODO', 'To do'), ('IN_PROGRESS', 'In progress'), ('DONE', 'Done')) %}{% if k2 != key %}<button type="button" class="btn btn-sm btn-outline-secondary ws-move" data-to="{{ k2 }}" aria-label="Move {{ t.title }} to {{ l2 }}">&rarr; {{ l2 }}</button>{% endif %}{% endfor %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('workspace.task_edit', project_id=w.project_id, task_id=t._id) }}">Edit</a>
+            <form method="post" action="{{ url_for('workspace.task_delete', project_id=w.project_id, task_id=t._id) }}" onsubmit="return confirm('Delete this task?');">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ t.title }}">Delete</button></form></div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>{% endfor %}
+    </div>
+    <div class="small mt-2" id="wsKanbanMsg" role="status" aria-live="polite"></div>
+    {% if w.active and w.viewer != 'ADMIN' %}
+    <form method="post" action="{{ url_for('workspace.task_create', project_id=w.project_id) }}" class="row g-2 mt-3 border-top pt-3">{{ csrf_input() }}
+      <div class="col-md-4"><label class="fm-form-label" for="nt_title">New task</label><input id="nt_title" name="title" required maxlength="120" class="fm-form-control" placeholder="Title"></div>
+      <div class="col-md-3"><label class="fm-form-label" for="nt_assignee">Assignee</label><select id="nt_assignee" name="assignee" class="fm-form-control"><option value="">Unassigned</option><option value="client">{{ w.client_name }} (client)</option><option value="freelancer">{{ w.freelancer_name }} (freelancer)</option></select></div>
+      <div class="col-md-3"><label class="fm-form-label" for="nt_deadline">Deadline</label><input id="nt_deadline" name="deadline" type="date" class="fm-form-control"></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn fm-btn-primary w-100" type="submit">Add task</button></div>
+      <div class="col-12"><label class="fm-form-label" for="nt_desc">Description</label><input id="nt_desc" name="description" maxlength="1000" class="fm-form-control"></div></form>{% endif %}
+  </section>
+
+  <section class="fm-card p-3" aria-labelledby="actH"><h3 class="h5" id="actH">Activity</h3>
+    <ul class="fm-timeline">{% for a in w.activity %}<li><strong>{{ a.label }}</strong>{% if a.detail %}: {{ a.detail }}{% endif %}<br><small class="text-muted">{{ a.actor }} · {{ a.at.strftime('%d %b %Y %H:%M') }} UTC</small></li>{% else %}<li class="text-muted">No activity yet.</li>{% endfor %}</ul></section>
+</div></div>
+{% endblock %}

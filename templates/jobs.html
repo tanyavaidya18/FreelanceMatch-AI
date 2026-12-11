@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Real Upwork Jobs — FreelanceMatch{% endblock %}
+
+{% block content %}
+{% include "_navbar.html" %}
+
+<div class="fm-dashboard-page">
+  <div class="container py-5">
+    <h2 class="mb-1">Search Real Upwork Jobs</h2>
+    <p class="text-muted mb-4">Browsing the real Upwork Job Postings dataset (53,058 records) used to build this platform.</p>
+
+    <form method="GET" class="fm-filter-panel mb-4">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-4 col-md-6">
+          <label for="f-keyword" class="fm-form-label">Keyword</label>
+          <input id="f-keyword" type="text" name="keyword" class="fm-form-control" value="{{ filters.keyword }}" placeholder="Search title or description">
+        </div>
+        <div class="col-lg-2 col-md-6">
+          <label for="f-country" class="fm-form-label">Country</label>
+          <input id="f-country" type="text" name="country" class="fm-form-control" value="{{ filters.country }}">
+        </div>
+        <div class="col-lg-2 col-md-6">
+          <label for="f-job_type" class="fm-form-label">Job Type</label>
+          <select id="f-job_type" name="job_type" class="fm-form-control">
+            <option value="" {% if not filters.job_type %}selected{% endif %}>All</option>
+            <option value="hourly" {% if filters.job_type == 'hourly' %}selected{% endif %}>Hourly</option>
+            <option value="fixed" {% if filters.job_type == 'fixed' %}selected{% endif %}>Fixed</option>
+          </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+          <label for="f-min_budget" class="fm-form-label">Min Budget</label>
+          <input id="f-min_budget" type="number" step="0.01" name="min_budget" class="fm-form-control" value="{{ filters.min_budget }}">
+        </div>
+        <div class="col-lg-2 col-md-6">
+          <label for="f-max_budget" class="fm-form-label">Max Budget</label>
+          <input id="f-max_budget" type="number" step="0.01" name="max_budget" class="fm-form-control" value="{{ filters.max_budget }}">
+        </div>
+        <div class="col-lg-12 d-flex gap-2">
+          <button type="submit" class="btn fm-btn-primary">Apply Filters</button>
+          <a href="{{ url_for('jobs.browse') }}" class="btn fm-btn-outline">Clear Filters</a>
+        </div>
+      </div>
+    </form>
+
+    <p class="fm-result-count">{{ pagination.total }} job{{ 's' if pagination.total != 1 else '' }} found</p>
+
+    {% if jobs %}
+    <div class="row g-4">
+      {% for job in jobs %}
+      <div class="col-md-6">
+        <div class="fm-project-card">
+          <h5 class="mb-1">{{ job.title }}</h5>
+          <p class="text-muted small mb-2">{{ job.description[:140] }}{% if job.description|length > 140 %}...{% endif %}</p>
+          <div class="fm-project-meta mb-3">
+            <span><i class="fa-solid fa-location-dot me-1"></i>{{ job.location or "Unspecified" }}</span>
+            <span><i class="fa-solid fa-clock me-1"></i>{{ "Hourly" if job.is_hourly else "Fixed" }}</span>
+            <span><i class="fa-solid fa-sack-dollar me-1"></i>
+              {% if job.is_hourly and job.hourly_low %}${{ job.hourly_low }}-${{ job.hourly_high }}/hr
+              {% elif job.budget %}${{ job.budget }}
+              {% else %}N/A{% endif %}
+            </span>
+            {% if job.published_date %}<span><i class="fa-solid fa-calendar me-1"></i>{{ job.published_date }}</span>{% endif %}
+          </div>
+          <a href="{{ url_for('jobs.detail', job_id=job._id) }}" class="btn btn-sm fm-btn-outline">View Job</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% with base_url_endpoint = "jobs.browse", query_args = filters %}
+      {% include "_pagination.html" %}
+    {% endwith %}
+
+    {% else %}
+    <div class="fm-empty-state">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <p>No jobs matched your search. Try different filters.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

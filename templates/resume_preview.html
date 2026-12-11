@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Resume Preview — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><div><h1>Resume preview</h1><p class="text-muted mb-0">The text we extracted from <strong>{{ resume.original_name }}</strong>. This is exactly what the analysis works from.</p></div>
+    <a class="btn fm-btn-outline" href="{{ url_for('files.download', file_id=resume.file_id|string, download=1) }}"><i class="fa-solid fa-download me-2"></i>Download original</a></div>
+  {% set active = 'preview' %}{% include "_resume_nav.html" %}
+  <div class="fm-card p-4"><pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;" tabindex="0" aria-label="Extracted resume text">{{ resume.text }}</pre></div>
+</div>
+{% endblock %}

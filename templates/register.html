@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Create your FreelanceMatch account{% endblock %}
+
+{% block content %}
+<div class="fm-auth-page">
+  <div class="fm-auth-card">
+    <a href="/" class="fm-auth-brand">
+      <span class="fm-brand-mark"><i class="fa-solid fa-diagram-project"></i></span>
+      FreelanceMatch
+    </a>
+
+    <h1 class="fm-auth-title">Create your FreelanceMatch account</h1>
+    <p class="fm-auth-subtitle">Start finding the right talent or the right projects.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+  {{ csrf_input() }}
+      <div class="mb-3">
+        <label class="fm-form-label" for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="fm-form-control" value="{{ form_name or '' }}" required autocomplete="name">
+      </div>
+      <div class="mb-3">
+        <label class="fm-form-label" for="email">Email</label>
+        <input type="email" id="email" name="email" class="fm-form-control" value="{{ form_email or '' }}" required autocomplete="email">
+      </div>
+      <div class="mb-3">
+        <label class="fm-form-label" for="password">Password</label>
+        <div class="fm-password-wrap">
+          <input type="password" id="password" name="password" class="fm-form-control" required autocomplete="new-password" minlength="8">
+          <button type="button" class="fm-password-toggle" data-toggle-target="password" aria-label="Show or hide password"><i class="fa-solid fa-eye"></i></button>
+        </div>
+        <div class="form-text">At least 8 characters, with a letter and a number.</div>
+      </div>
+      <div class="mb-3">
+        <label class="fm-form-label" for="confirm_password">Confirm Password</label>
+        <div class="fm-password-wrap">
+          <input type="password" id="confirm_password" name="confirm_password" class="fm-form-control" required autocomplete="new-password" minlength="8">
+          <button type="button" class="fm-password-toggle" data-toggle-target="confirm_password" aria-label="Show or hide password"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="fm-form-label d-block">Choose account type</label>
+        <div class="fm-role-choice">
+          <div class="fm-role-option">
+            <input type="radio" id="role_client" name="role" value="CLIENT" {% if form_role == 'CLIENT' or not form_role %}checked{% endif %}>
+            <label for="role_client"><i class="fa-solid fa-user-tie"></i> Client</label>
+          </div>
+          <div class="fm-role-option">
+            <input type="radio" id="role_freelancer" name="role" value="FREELANCER" {% if form_role == 'FREELANCER' %}checked{% endif %}>
+            <label for="role_freelancer"><i class="fa-solid fa-laptop-code"></i> Freelancer</label>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn fm-btn-primary fm-auth-submit">Create Account</button>
+    </form>
+
+    <p class="fm-auth-footer-note">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Resume Analyzer — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head">
+    <div><h1><i class="fa-solid fa-file-lines me-2"></i>AI Resume Analyzer</h1>
+      <p class="text-muted mb-0">Upload a PDF or DOCX. Skills and details are extracted with a rule-based parser; nothing reaches your profile until you review it.</p></div>
+  </div>
+
+  {% if resume %}{% set active = 'index' %}{% include "_resume_nav.html" %}{% endif %}
+
+  <div class="fm-card p-4 mb-4">
+    <h2 class="h5">{{ 'Replace your resume' if resume else 'Upload your resume' }}</h2>
+    <form method="post" action="{{ url_for('resume.upload') }}" enctype="multipart/form-data" id="resumeUploadForm" class="row g-3 align-items-end">
+      {{ csrf_input() }}
+      <div class="col-md-8">
+        <label for="resumeFile" class="form-label">Resume file (PDF or DOCX, max 5 MB)</label>
+        <input class="form-control" type="file" id="resumeFile" name="resume" accept=".pdf,.docx" required aria-describedby="resumeHelp">
+        <div id="resumeHelp" class="form-text">Stored privately; only you can open it. Scanned (image-only) resumes are not supported. {% if resume %}Uploading a new file deletes the old one.{% endif %}</div>
+        <div class="text-danger small mt-1" id="resumeFileError" role="alert"></div>
+      </div>
+      <div class="col-md-4"><button class="btn fm-btn w-100" type="submit"><i class="fa-solid fa-upload me-2"></i>{{ 'Replace and analyse' if resume else 'Upload and analyse' }}</button></div>
+    </form>
+  </div>
+
+  {% if not resume %}
+  <div class="fm-empty"><h3>No resume yet</h3><p>Upload one to see your skills, completeness score, improvement tips and job matches.</p></div>
+  {% else %}
+  {% set p = resume.parsed %}
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="fm-card p-4 h-100 text-center">
+        <div class="fm-score-ring fm-score-ring--lg mb-2" data-pct="{{ resume.completeness.score }}"><span>{{ resume.completeness.score }}</span></div>
+        <h2 class="h6">Completeness score (out of 100)</h2>
+        <p class="small text-muted">{{ resume.original_name }} &middot; {{ resume.uploaded_at.strftime('%d %b %Y') }} &middot; status {{ resume.status }}</p>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+          <a class="btn fm-btn-outline btn-sm" href="{{ url_for('files.download', file_id=resume.file_id|string, download=1) }}"><i class="fa-solid fa-download me-1"></i>Download</a>
+          <form method="post" action="{{ url_for('resume.delete') }}" data-confirm="Delete your resume and all extracted data?">{{ csrf_input() }}
+            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fa-solid fa-trash me-1"></i>Delete</button></form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="fm-card p-4 h-100">
+        <h2 class="h6">How the score is built</h2>
+        {% for row in resume.completeness.breakdown %}
+        <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ row.label }}</span><span>{{ row.points|round(1) }} / {{ row.max }}</span></div>
+          <div class="fm-progress" role="progressbar" aria-label="{{ row.label }}" aria-valuenow="{{ row.points }}" aria-valuemin="0" aria-valuemax="{{ row.max }}"><span style="width: {{ (row.points / row.max * 100)|round|int }}%"></span></div></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-6"><div class="fm-card p-4 h-100">
+      <h2 class="h6">Skills found ({{ p.skills|length }})</h2>
+      {% for s in p.skills %}<span class="fm-chip fm-chip--blue me-1 mb-1">{{ s }}</span>{% else %}<p class="text-muted small mb-0">No known skills were detected.</p>{% endfor %}
+      <p class="small text-muted mt-3 mb-0">Detection uses the platform's skill dictionary{% if p.spacy_used %} plus spaCy organisation hints{% endif %}; only skills actually written in the resume are listed.</p>
+    </div></div>
+    <div class="col-lg-6"><div class="fm-card p-4 h-100">
+      <h2 class="h6">Missing in-demand skills</h2>
+      {% if missing %}
+        {% for m in missing %}<span class="fm-chip fm-chip--amber me-1 mb-1" title="{{ m.percent }}% of {{ demand.sample_size }} sampled postings">{{ m.skill }}</span>{% endfor %}
+        <p class="small text-muted mt-3 mb-0">From: {{ demand.source_label }} (sample of {{ demand.sample_size }}). These appear often in postings but not in your resume - add them only if you really have them.</p>
+      {% else %}<p class="text-muted small mb-0">No demand data available, or your resume already covers the most requested skills.</p>{% endif %}
+    </div></div>
+
+    <div class="col-lg-6"><div class="fm-card p-4 h-100">
+      <h2 class="h6">Contact, education, certifications</h2>
+      <ul class="small mb-2">
+        <li>Email: {{ p.contact.email or 'not found' }}</li><li>Phone: {{ p.contact.phone or 'not found' }}</li>
+        <li>LinkedIn: {{ p.contact.linkedin or 'not found' }}</li><li>GitHub: {{ p.contact.github or 'not found' }}</li></ul>
+      <strong class="small">Education</strong>
+      <ul class="small">{% for e in p.education %}<li>{{ e }}</li>{% else %}<li class="text-muted">none found</li>{% endfor %}</ul>
+      <strong class="small">Certifications</strong>
+      <ul class="small mb-0">{% for e in p.certifications %}<li>{{ e }}</li>{% else %}<li class="text-muted">none found</li>{% endfor %}</ul>
+    </div></div>
+    <div class="col-lg-6"><div class="fm-card p-4 h-100">
+      <h2 class="h6">Experience and projects</h2>
+      <p class="small mb-1">Experience: <strong>{{ p.experience.years }} year(s)</strong>{% if p.experience.years_source %} ({{ p.experience.years_source }}){% endif %}</p>
+      <ul class="small">{% for e in p.experience.entries %}<li>{{ e }}</li>{% else %}<li class="text-muted">no entries found</li>{% endfor %}</ul>
+      <strong class="small">Projects</strong>
+      <ul class="small mb-0">{% for e in p.projects %}<li>{{ e }}</li>{% else %}<li class="text-muted">none found</li>{% endfor %}</ul>
+    </div></div>
+
+    <div class="col-12"><div class="fm-card p-4">
+      <h2 class="h6">Improvement tips</h2>
+      <ul class="mb-3">{% for t in tips %}<li>{{ t }}</li>{% else %}<li>Looks complete. Tailor it to each job you apply for.</li>{% endfor %}</ul>
+      <a class="btn fm-btn" href="{{ url_for('resume.review') }}"><i class="fa-solid fa-list-check me-2"></i>Review and update my profile</a>
+    </div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/resume.js') }}?v={{ asset_v('js/resume.js') }}"></script>{% endblock %}

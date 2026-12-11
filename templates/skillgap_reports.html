@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Saved Skill Gap Reports — FreelanceMatch{% endblock %}
+{% block content %}
+{% include "_navbar.html" %}
+<div class="container py-4">
+  <div class="fm-page-head"><h1>Saved reports</h1><a class="btn fm-btn" href="{{ url_for('skillgap.index') }}">New analysis</a></div>
+  {% for r in reports %}
+  <div class="fm-card p-3 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div><a href="{{ url_for('skillgap.report', report_id=r._id|string) }}">{{ r.target_title or r.interest or 'Report' }}</a>
+      <div class="small text-muted">{{ r.created_at.strftime('%d %b %Y %H:%M') }}{% if r.match_percent is not none %} &middot; {{ r.match_percent }}% match{% endif %}</div></div>
+    <form method="post" action="{{ url_for('skillgap.delete_report', report_id=r._id|string) }}">{{ csrf_input() }}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+  </div>
+  {% else %}<div class="fm-empty"><h3>No saved reports</h3><p>Run an analysis and press Save report.</p></div>{% endfor %}
+</div>
+{% endblock %}

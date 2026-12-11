@@ -1,0 +1,4 @@
+.fm-msg-wrap .fm-chat-row .min-w-0, .fm-msg-wrap .min-w-0 { min-width: 0; }
+.fm-msg-wrap .fm-attach { color: inherit; text-decoration: underline; }
+.fm-msg-wrap textarea { resize: none; max-height: 140px; }
+.fm-msg-wrap .fm-chat-main > .fm-chat-body { min-height: 0; }
